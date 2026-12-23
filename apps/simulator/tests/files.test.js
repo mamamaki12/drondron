@@ -23,3 +23,16 @@ test('マニフェストのアイコンがそろっている', () => {
     assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
   }
 });
+
+test('物を見つける計算のファイルがそろっている', () => {
+  for (const file of [
+    'js/vision-worker.js',
+    'vision/ort.wasm.min.js',
+    'vision/ort-wasm-simd-threaded.mjs',
+    'vision/ort-wasm-simd-threaded.wasm',
+    'vision/yolox_nano.onnx',
+    'vision/LICENSE-onnxruntime.txt',
+    'vision/LICENSE-yolox.txt',
+  ])
+    assert.ok(existsSync(join(root, file)), `${file} がない`);
+});
