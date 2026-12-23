@@ -49,6 +49,7 @@
     } catch (e) {}
   };
   set.build = DS.fixBuild(set.build);
+  set.link = DS.fixLink(set.link);
   if (!DS.setBuild(set.build).ok) DS.setBuild((set.build = DS.startSet(set.build.frame)));
   if (!DS.CRAFTS[set.craft]) set.craft = 'cam';
   let sel = DS.lesson(set.sel) || DS.LESSONS[0];
@@ -1441,7 +1442,7 @@
         DS.CRAFTS[craftOf(l)].note +
           (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : ''),
       ) +
-      (set.craft === 'custom' ? DS.buildPanel(set.build) : '') +
+      (set.craft === 'custom' ? DS.buildPanel(set.build) + DS.linkPanel(set) : '') +
       seg(
         'assist',
         '補助',
@@ -1520,21 +1521,38 @@
     $('det').scrollTop = 0;
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
+  const redraw = () => {
+    const sc = $('det').scrollTop;
+    detail();
+    $('det').scrollTop = sc;
+  };
+  const setPart = (part, id) => {
+    set.build = DS.changePart(set.build, part, id);
+    DS.setBuild(set.build);
+    save();
+    if (world) {
+      dropCustom();
+      menuSim();
+    }
+    redraw();
+  };
+  const link = DS.linkSheet({ set, input, save, setPart, redraw, fly: () => start(sel, false) });
+  $('det').addEventListener('click', (e) => {
+    if (e.target.id === 'link-go') link.open();
+  });
   $('det').addEventListener('change', (e) => {
     const n = e.target.name,
       part = e.target.dataset.part;
     if (part) {
-      set.build = DS.changePart(set.build, part, e.target.value);
-      DS.setBuild(set.build);
-      save();
-      if (world) {
-        dropCustom();
-        menuSim();
-      }
-      const sc = $('det').scrollTop;
-      detail();
-      $('det').scrollTop = sc;
+      setPart(part, e.target.value);
       $('part-' + part).focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.id === 'link-tx') {
+      set.link.tx = e.target.value;
+      save();
+      redraw();
+      $('link-tx').focus({ preventScroll: true });
       return;
     }
     if (n && n.startsWith('s-')) {
