@@ -8,7 +8,9 @@
   if (!window.THREE) return;
   const T = THREE,
     coarse = matchMedia('(pointer:coarse)').matches,
-    still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    still = matchMedia('(prefers-reduced-motion:reduce)').matches,
+    // スマホの大きさ。表示を減らす（style.css の「スマホの飛行画面」と同じ条件）
+    lite = matchMedia('(max-height: 500px), (max-width: 720px) and (orientation: portrait)');
   const esc = (s) =>
     String(s).replace(
       /[&<>"']/g,
@@ -32,6 +34,7 @@
     zoom: 0.7,
     q: '',
     pip: 'zoom',
+    sub: 'map',
     rc: {},
     rec: {},
     total: 0,
@@ -157,7 +160,8 @@
     guide = null,
     seed = 1;
   const VIEWS = { los: '目視', chase: '追従', fpv: '機体カメラ', top: '真上' },
-    PIPS = { zoom: '拡大', cam: '機体カメラ', off: 'なし' };
+    PIPS = { zoom: '拡大', cam: '機体カメラ', off: 'なし' },
+    SUBS = { map: '地図', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
   const mkSim = (craft, wind, l) => {
     const s = new DS.Sim(craft, {
       wind,
@@ -530,7 +534,7 @@
     }
     p.append(t);
     $('msg').append(p);
-    while ($('msg').children.length > 3) $('msg').firstChild.remove();
+    while ($('msg').children.length > (lite.matches ? 1 : 3)) $('msg').firstChild.remove();
     setTimeout(() => p.remove(), w ? 5200 : 4200);
   }
   let spoken = '';
@@ -538,6 +542,7 @@
     const p = run.p;
     if (run.over) return;
     $('say').textContent = p.say;
+    $('card').classList.toggle('pg', !!L.prog);
     $('how').textContent = DS.fillHow(p.how || '', set.stick, input.src === 'kb' && !demo);
     $('card').classList.toggle('alert', !!p.alert);
     if (set.voice && (first || spoken !== p.say))
@@ -646,15 +651,12 @@
     cam.updateProjectionMatrix();
   }
   function pip() {
-    let m = set.pip;
-    if (st === 'menu' || m === 'off') return null;
+    let m = lite.matches ? set.sub : set.pip;
+    if (st === 'menu' || !PIPS[m] || m === 'off') return null;
     if (view === 'fpv' && m === 'cam') m = 'zoom';
     const el = $('pip');
     el.hidden = false;
-    el.style.top =
-      (W <= 720 && H > W
-        ? $('map').getBoundingClientRect().top
-        : $('tr').getBoundingClientRect().bottom + 8) + 'px';
+    el.style.top = lite.matches ? '' : $('tr').getBoundingClientRect().bottom + 8 + 'px';
     const r = el.getBoundingClientRect();
     if (r.width < 40) return null;
     cam2.aspect = r.width / r.height;
@@ -811,8 +813,11 @@
     x.font = '700 13px "BIZ UDPGothic",sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText(WORD[fy][0], m, m - R - ss * 0.068);
-    x.fillText(WORD[fx][0] === '左回転' ? '左右 回転' : '左右 移動', m, m + R + ss * 0.068);
+    // スマホでは、飛んでいる間は文字を消す（どちらへ倒すかは指示と黄色い輪で分かる）
+    if (!lite.matches || (st === 'fly' && !sim.armed)) {
+      x.fillText(WORD[fy][0], m, m - R - ss * 0.068);
+      x.fillText(WORD[fx][0] === '左回転' ? '左右 回転' : '左右 移動', m, m + R + ss * 0.068);
+    }
     x.save();
     x.translate(ox * ss, oy * ss); // 黄色い輪は「ここへ倒す」のお手本。離れているときは白い丸から矢印を引き、重なったら塗る
     if (g && Math.hypot(g[0], g[1], x0, y0) > 0.08) {
@@ -1124,6 +1129,16 @@
     );
     sim.env.wind < 0.5 ? set1('i-w', 'なし', '') : set1('i-w', sim.env.wind.toFixed(0), 'm/s');
     set1('i-b', Math.round(sim.soc * 100), '%');
+    if (lite.matches) {
+      // 風と電池は、気にする必要があるときだけ出す
+      const t = [
+        `高度 ${Math.max(0, sim.p[1] - sim.c.foot[1]).toFixed(1)}m`,
+        `速度 ${sim.hspeed.toFixed(1)}m/s`,
+      ];
+      if (sim.env.wind >= 0.5) t.push(`風 ${sim.env.wind.toFixed(0)}m/s`);
+      if (sim.soc < 0.3) t.push(`電池 ${Math.round(sim.soc * 100)}%`);
+      $('mini').textContent = t.join('　');
+    }
     $('i-b').className = sim.soc < 0.2 ? 'low' : '';
     const vy =
       view === 'los'
@@ -1151,7 +1166,14 @@
     $('bm').textContent = DS.MODES[sim.mode].name;
     $('bm').disabled = !fr;
     $('bm').title = '飛行モード';
-    $('br').hidden = $('bx').hidden = st === 'replay';
+    $('bx').hidden = st === 'replay';
+    $('br').hidden = st === 'replay' || lite.matches;
+    $('bp').hidden = lite.matches && st !== 'replay';
+    if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[set.sub];
+    $('map').hidden = lite.matches && set.sub !== 'map';
+    $('p-pip').textContent = '小窓：' + SUBS[set.sub];
+    $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
+    $('p-mode').disabled = !fr || !!L.prog;
     if (L.prog) {
       // 飛行モードは変えないので、同じ場所を止めるボタンと、書く画面を開くボタンに使う
       $('bm').textContent = prog ? '止める' : 'プログラム';
@@ -1159,7 +1181,7 @@
       $('bm').disabled = false;
       $('br').hidden = true;
     }
-    $('bm').hidden = !!L.prog && !prog && editor.docked;
+    $('bm').hidden = L.prog ? !prog && editor.docked : lite.matches;
     $('pip').firstElementChild.textContent =
       view === 'fpv' && set.pip === 'cam' ? '拡大' : PIPS[set.pip];
   };
@@ -1170,8 +1192,9 @@
       labels();
     },
     nextPip = () => {
-      const k = Object.keys(PIPS);
-      set.pip = k[(k.indexOf(set.pip) + 1) % k.length];
+      const key = lite.matches ? 'sub' : 'pip',
+        k = Object.keys(lite.matches ? SUBS : PIPS);
+      set[key] = k[(k.indexOf(set[key]) + 1) % k.length];
       save();
       labels();
     },
@@ -1749,6 +1772,8 @@
     !L.prog ? nextMode() : prog ? progEnd('プログラムを止めました') : editor.open(true);
   $('br').onclick = () => start(L, demo);
   $('bx').onclick = () => pause(true);
+  $('p-pip').onclick = nextPip;
+  $('p-mode').onclick = nextMode;
   $('p-go').onclick = () => pause(false);
   $('p-re').onclick = () => (st === 'replay' ? (pause(false), replay()) : start(L, demo, !!prog));
   $('p-ex').onclick = menu;
@@ -1787,6 +1812,7 @@
   });
   addEventListener('resize', () => {
     size();
+    if (st === 'fly' || st === 'replay') labels();
     if (st === 'result') {
       charts();
       render(0, clock);
