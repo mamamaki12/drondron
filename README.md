@@ -56,16 +56,17 @@ http://localhost:3000 を開きます。止めるときは、起動した画面�
 
 npm の workspaces を使ったモノレポです。アプリは `apps/` の下に1つずつ置きます。上のコマンドは、リポジトリのいちばん上で実行します。
 
-| 場所                                    | 内容                                   |
-| --------------------------------------- | -------------------------------------- |
-| `apps/simulator/public/js/physics.js`   | 機体の動き、風、電池、お手本の自動操縦 |
-| `apps/simulator/public/js/lessons.js`   | 教習の手順、採点、進めない理由の文     |
-| `apps/simulator/public/js/world.js`     | 河川敷の景色とコース                   |
-| `apps/simulator/public/js/drones.js`    | 機体の形と音                           |
-| `apps/simulator/public/js/input.js`     | タッチ、キーボード、コントローラー     |
-| `apps/simulator/public/js/main.js`      | 画面、視点、リプレイ、設定             |
-| `apps/simulator/public/js/three.min.js` | 3D表示の部品（three.js r160）          |
-| `apps/simulator/tests/`                 | テスト                                 |
+| 場所                                    | 内容                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/simulator/public/js/physics.js`   | 機体の動き、風、電池、お手本の自動操縦                                      |
+| `apps/simulator/public/js/lessons.js`   | 教習の手順、採点、進めない理由の文                                          |
+| `apps/simulator/public/js/world.js`     | 河川敷の景色とコース                                                        |
+| `apps/simulator/public/js/drones.js`    | 機体の形と音                                                                |
+| `apps/simulator/public/js/input.js`     | タッチ、キーボード、コントローラー                                          |
+| `apps/simulator/public/js/main.js`      | 画面、視点、リプレイ、設定                                                  |
+| `apps/simulator/public/js/three.min.js` | 3D表示の部品（three.js r160）                                               |
+| `apps/simulator/tests/`                 | テスト                                                                      |
+| `apps/simulator/icon/render.html`       | アプリアイコンの元（開くと3Dで描く。大きさを変えた画像は `public/` に置く） |
 
 ## デプロイ
 

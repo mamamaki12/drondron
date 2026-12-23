@@ -15,3 +15,11 @@ test('index.html が読み込むファイルがそろっている', () => {
     assert.ok(existsSync(join(root, file)), `${file} がない`);
   }
 });
+
+test('マニフェストのアイコンがそろっている', () => {
+  const { icons } = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  for (const { src, sizes } of icons) {
+    const png = readFileSync(join(root, src));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
+  }
+});
