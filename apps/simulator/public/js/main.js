@@ -83,12 +83,21 @@
   let W = 1,
     H = 1;
   const size = () => {
-    W = innerWidth;
+    W = innerWidth - (editor.docked ? $('code').offsetWidth : 0);
     H = innerHeight;
     gl.setPixelRatio(dpr);
     gl.setSize(W, H, false);
     stickSize();
   };
+  const editor = new DS.Editor(set, save, {
+    run: () => start(L, false, true),
+    stop: () => progEnd('プログラムを止めました'),
+    resize: () => {
+      if (!world) return;
+      size();
+      labels();
+    },
+  });
   const input = new DS.Input(set),
     snd = new DS.Sound();
   snd.level(set.vol);
@@ -125,6 +134,9 @@
     L = sel,
     sim,
     run = null,
+    prog = null, // 実行中のプログラム
+    rest = null, // 実行を始めたときのスティックの位置
+    caught = true, // 手動に代わったあと、スロットルを受け取ったか
     demo = false,
     paused = false,
     acc = 0,
@@ -162,9 +174,9 @@
     s.floorY = 0;
     return s;
   };
-  const modeOf = (l) => (l.exam || !set.mode ? l.mode : set.mode),
+  const modeOf = (l) => (l.exam || l.prog || !set.mode ? l.mode : set.mode),
     craftOf = (l) => (l.craft && !DS.CRAFTS[set.craft].fpv ? l.craft : set.craft),
-    speedOf = (l) => set.speed || l.speed || 'C',
+    speedOf = (l) => (!l.prog && set.speed) || l.speed || 'C',
     windOf = (l) => (set.wind === '' ? l.wind || 0 : +set.wind);
 
   function menuSim() {
@@ -182,8 +194,9 @@
     run = null;
     trail = [];
   }
-  function start(l, asDemo) {
+  function start(l, asDemo, asProg) {
     L = l;
+    if (prog) progEnd('');
     demo = !!asDemo;
     seed = demo ? 3 : (Date.now() % 9973) + 1;
     const k = craftOf(l);
@@ -199,11 +212,12 @@
     acc = sub = recT = endT = csc = 0;
     warned = {};
     paused = false;
+    caught = true;
     st = 'fly';
     hint = null;
     look.set(sim.p[0], 1, sim.p[2]);
     cp.set(0, 0, 0);
-    view = l.cam || (view === 'fpv' || view === 'top' ? 'los' : view);
+    view = l.cam || (!asProg && (view === 'fpv' || view === 'top') ? 'los' : view);
     gimbal = l.id === 'orbit' ? 0 : -8;
     world.course(l, set.assist > 0 || l.exam);
     $('menu').hidden = $('res').hidden = $('pause').hidden = true;
@@ -224,11 +238,47 @@
       set.ring++;
       toast('黄色い輪はお手本です。白い丸を輪に重ねるように倒します');
     }
-    if (demo) toast('自動で操縦します。スティックの動きに注目してください');
+    if (l.prog) {
+      if (asProg) progStart();
+      else editor.open(true);
+    } else if (demo) toast('自動で操縦します。スティックの動きに注目してください');
     else if (input.src === 'kb' && !set.flights)
       toast('キーボードでも飛べますが、ゲームパッドか送信機の方が練習になります');
   }
+  function progStart() {
+    editor.start();
+    rest = null;
+    prog = new DS.Program(set.code, sim);
+    if (prog.over) return progEnd();
+    if (!editor.docked) editor.open(false);
+    labels();
+  }
+  // プログラムの終わり。飛んでいれば、そのまま手動の操縦に移る（GPS なので、手を離すと止まる）
+  function progEnd(why) {
+    const p = prog,
+      o = p.over || {},
+      air = sim.armed && !sim.landed;
+    prog = null;
+    caught = !(air && input.springless);
+    sticks = { thr: 0, yaw: 0, pit: 0, rol: 0 };
+    run.p.aim = null;
+    const head = why ?? (o.error ? `${o.line}行目：${o.error}` : 'プログラムが終わりました');
+    editor.end(p, head);
+    run.p.say = head;
+    run.p.how = air
+      ? caught
+        ? 'まだ飛んでいます。ここからは自分で操縦できます。'
+        : 'まだ飛んでいます。スロットルを真ん中に合わせると、上下も操縦できます。'
+      : o.error
+        ? 'プログラムを直して、もう一度実行します。'
+        : '';
+    run.p.alert = !!o.error;
+    say();
+    labels();
+  }
   function menu() {
+    if (prog) progEnd('');
+    editor.open(false);
     st = 'menu';
     demo = false;
     $('menu').hidden = false;
@@ -276,7 +326,7 @@
 
   // ---- 1コマ分の計算 ----
   function arm() {
-    if (demo || st !== 'fly' || !sim) return;
+    if (demo || prog || st !== 'fly' || !sim) return;
     if (!sim.armed) {
       if (sim.crashed) return;
       if ((sim.mode === 'ANGLE' || sim.mode === 'ACRO') && input.springless && sticks.thr > -0.8)
@@ -310,8 +360,18 @@
       seek(rpT);
       return;
     }
-    if (!demo) {
+    if (prog) {
+      // 実行中にスティックを動かしたら、すぐ手動に代わる（実機の送信機と同じ）
+      const now = input.read(dt);
+      rest = rest || now;
+      if (Object.keys(now).some((k) => Math.abs(now[k] - rest[k]) > 0.2))
+        progEnd('手動の操縦に代わりました');
+    }
+    if (!prog && !demo) {
       sticks = input.read(dt);
+      // ばねで戻らないスロットルは、真ん中を通るまで受け取らない。代わった瞬間に急降下しないため
+      if (!caught && Math.abs(sticks.thr) < 0.12) caught = true;
+      if (!caught) sticks.thr = 0;
       sim.hoverCenter = !input.springless;
       const r = input.raw(sticks);
       csc = r.lx > 0.7 && r.ly < -0.7 && r.rx < -0.7 && r.ry < -0.7 ? csc + dt : 0;
@@ -328,7 +388,14 @@
       acc -= DT;
       if (sub % 10 === 0) guide = run.p.guide(run);
       let s = sticks;
-      if (demo) {
+      if (prog && sub % 10 === 0) {
+        prog.tick(DT * 10);
+        if (prog.over) progEnd();
+      }
+      if (prog) {
+        run.p.aim = prog.vel || !prog.tg ? null : prog.tg;
+        s = sticks = prog.sticks(DT);
+      } else if (demo) {
         s = DS.coach(sim, guide, mem, DT);
         if (guide.off || run.over)
           s = { thr: sim.mode === 'ANGLE' || sim.mode === 'ACRO' ? -1 : 0, yaw: 0, pit: 0, rol: 0 };
@@ -385,7 +452,10 @@
         sim.reset(0, 0, 0);
         cp.set(0, 0, 0);
         warned = {};
-        toast('離着陸地点に戻しました。もう一度モーターを始動してください');
+        toast(
+          '離着陸地点に戻しました。' +
+            (L.prog ? 'もう一度実行できます' : 'もう一度モーターを始動してください'),
+        );
       }
     }
     if (sim.soc < 0.2 && !warned.b) {
@@ -676,7 +746,7 @@
               ? 0.55 + 0.25 * Math.sin(t * 6)
               : 0),
       );
-    vis('trail', (demo || st === 'replay') && trail.length > 1);
+    vis('trail', (demo || st === 'replay' || L.prog) && trail.length > 1);
     if (G.trail.visible) {
       const A = G.trail.geometry.attributes.position,
         n = Math.min(900, trail.length);
@@ -791,7 +861,7 @@
     x.beginPath();
     x.arc(m + x0 * R, m - y0 * R, ss * 0.072, 0, 7);
     x.fill();
-    x.fillStyle = demo || st === 'replay' ? '#ffb800' : '#e4491f';
+    x.fillStyle = demo || prog || st === 'replay' ? '#ffb800' : '#e4491f';
     x.beginPath();
     x.arc(m + x0 * R, m - y0 * R, ss * 0.032, 0, 7);
     x.fill();
@@ -1014,17 +1084,22 @@
   let uiT = 0;
   const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   function hud(dt) {
-    const mine = st === 'fly' && !demo,
+    const mine = st === 'fly' && !demo && !prog,
       r = mine ? input.shown(sticks) : input.raw(sticks),
       h = hint && input.ring(hint),
       m = DS.STICKS[set.stick],
       o = mine ? input.org : { lx: 0, ly: 0, rx: 0, ry: 0 };
     stick($('sl'), r.lx, r.ly, h && [h.lx, h.ly], m.lx, m.ly, o.lx, o.ly);
     stick($('sr'), r.rx, r.ry, h && [h.rx, h.ry], m.rx, m.ry, o.rx, o.ry);
-    $('go').hidden = !(st === 'fly' && !demo && !sim.armed && !sim.crashed && !run.over);
+    $('go').hidden = !(st === 'fly' && !demo && !prog && !sim.armed && !sim.crashed && !run.over);
     if ((uiT += dt) < 0.08) return;
     whyNot(uiT);
     uiT = 0;
+    if (prog) {
+      editor.update(prog);
+      const t = `${prog.line}行目：${(prog.lines[prog.line - 1] || '').trim()}`;
+      if ($('say').textContent !== t) $('say').textContent = t;
+    }
     if (st === 'fly') {
       const q = trail[trail.length - 1];
       if (!q || Math.hypot(q[0] - sim.p[0], q[1] - sim.p[1], q[2] - sim.p[2]) > 0.08)
@@ -1077,6 +1152,14 @@
     $('bm').disabled = !fr;
     $('bm').title = '飛行モード';
     $('br').hidden = $('bx').hidden = st === 'replay';
+    if (L.prog) {
+      // 飛行モードは変えないので、同じ場所を止めるボタンと、書く画面を開くボタンに使う
+      $('bm').textContent = prog ? '止める' : 'プログラム';
+      $('bm').title = '';
+      $('bm').disabled = false;
+      $('br').hidden = true;
+    }
+    $('bm').hidden = !!L.prog && !prog && editor.docked;
     $('pip').firstElementChild.textContent =
       view === 'fpv' && set.pip === 'cam' ? '拡大' : PIPS[set.pip];
   };
@@ -1093,7 +1176,7 @@
       labels();
     },
     nextMode = () => {
-      if (L.exam || demo || st !== 'fly') return;
+      if (L.exam || L.prog || demo || st !== 'fly') return;
       const k = Object.keys(DS.MODES);
       sim.mode = k[(k.indexOf(sim.mode) + 1) % k.length];
       sim.yawSp = sim.yaw;
@@ -1390,7 +1473,7 @@
   // ---- 一覧と設定 ----
   function list() {
     const done = DS.LESSONS.filter((l) => set.rec[l.id] && set.rec[l.id].pass).length,
-      all = DS.LESSONS.length - 1,
+      all = DS.LESSONS.filter((l) => !l.free).length,
       h = Math.floor(set.total / 3600),
       mi = Math.floor((set.total % 3600) / 60);
     $('log').innerHTML =
@@ -1417,6 +1500,7 @@
     $('aim').textContent = l.aim;
     $('tip').textContent = DS.fillHow(l.tip, set.stick, false);
     $('demo').hidden = !!l.free;
+    $('fly').textContent = l.prog ? 'プログラムを書く' : '飛ばす';
     $('cond').innerHTML = [
       ['飛行モード', DS.MODES[md].long],
       ['風', windOf(l) ? `風速${windOf(l)}m（向きは毎回変わる）` : 'なし'],
@@ -1463,12 +1547,17 @@
         VOL.map((n, i) => [i, n]),
         'モーターと合図の音です。鳴らないときは、端末の音量とマナーモードを確かめてください。',
       ) +
-      seg('speed', '機体の反応', [
-        ['', '標準'],
-        ['C', 'ゆっくり'],
-        ['N', 'ふつう'],
-        ['S', 'スポーツ'],
-      ]) +
+      seg(
+        'speed',
+        '機体の反応',
+        [
+          ['', '標準'],
+          ['C', 'ゆっくり', l.prog],
+          ['N', 'ふつう', l.prog],
+          ['S', 'スポーツ', l.prog],
+        ],
+        l.prog ? 'プログラム飛行では「ふつう」です。速さはプログラムで変えます。' : '',
+      ) +
       seg('wind', '風', [
         ['', '標準'],
         [0, 'なし'],
@@ -1479,8 +1568,12 @@
       seg(
         'mode',
         '飛行モード',
-        [['', '標準'], ...Object.entries(DS.MODES).map(([k, v]) => [k, v.name, l.exam])],
-        l.exam ? '実地試験の教習では変えられません。' : '',
+        [['', '標準'], ...Object.entries(DS.MODES).map(([k, v]) => [k, v.name, l.exam || l.prog])],
+        l.exam
+          ? '実地試験の教習では変えられません。'
+          : l.prog
+            ? 'プログラム飛行は GPS だけです。'
+            : '',
       ) +
       seg(
         'sky',
@@ -1615,7 +1708,7 @@
     else if (i === 0) arm();
     else if (i === 3) nextView();
     else if (i === 2) nextPip();
-    else if (i === 8 && st === 'fly') start(L, demo);
+    else if (i === 8 && st === 'fly') start(L, demo, !!prog);
     else if (i === 4) gimbal = clamp(gimbal - 5, -90, 20);
     else if (i === 5) gimbal = clamp(gimbal + 5, -90, 20);
   };
@@ -1625,7 +1718,7 @@
     if (k === 'Enter' || k === 'Space') st === 'replay' ? $('rpp').click() : arm();
     else if (k === 'KeyC') nextView();
     else if (k === 'KeyV') nextPip();
-    else if (k === 'KeyR' && st === 'fly') start(L, demo);
+    else if (k === 'KeyR' && st === 'fly') start(L, demo, !!prog);
     else if (k === 'KeyM') nextMode();
     else if (k === 'BracketLeft') gimbal = clamp(gimbal - 5, -90, 20);
     else if (k === 'BracketRight') gimbal = clamp(gimbal + 5, -90, 20);
@@ -1635,11 +1728,12 @@
   $('go').onclick = arm;
   $('bv').onclick = nextView;
   $('bp').onclick = nextPip;
-  $('bm').onclick = nextMode;
+  $('bm').onclick = () =>
+    !L.prog ? nextMode() : prog ? progEnd('プログラムを止めました') : editor.open(true);
   $('br').onclick = () => start(L, demo);
   $('bx').onclick = () => pause(true);
   $('p-go').onclick = () => pause(false);
-  $('p-re').onclick = () => (st === 'replay' ? (pause(false), replay()) : start(L, demo));
+  $('p-re').onclick = () => (st === 'replay' ? (pause(false), replay()) : start(L, demo, !!prog));
   $('p-ex').onclick = menu;
   $('r-re').onclick = () => start(last.L, false);
   $('r-ex').onclick = menu;
@@ -1816,7 +1910,7 @@
       }
     },
     get s() {
-      return { st, sim, run, sticks, view, L };
+      return { st, sim, run, prog, sticks, view, L };
     },
     set view(v) {
       view = v;
