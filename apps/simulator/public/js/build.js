@@ -13,6 +13,7 @@
     esc: (p) => `連続${p.a}A・${p.s[0]}〜${p.s[1]}S用・4モーター分${p.m}g`,
     fc: (p) => `${num(p.m, 1)}g・${p.gps ? 'GPSあり' : 'GPSなし'}`,
     cam: (p) => (p.m ? `${p.m}g` : ''),
+    rx: (p) => `${p.m}g・出力 ${p.out.join('、')}`,
   };
   // 今の組み合わせのまま、その部品に替えると飛べるか
   const fits = (b, k, id) => DS.assemble({ ...b, [k]: id }).ok;

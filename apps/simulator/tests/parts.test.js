@@ -42,6 +42,15 @@ test('X500 V2 の計算が、公表のホバリング約18分（5000mAh）から
   near(stat.minutes * (5000 / 5200), 18, 0.3, 'ホバリング時間');
 });
 
+test('どの部品にも、重さと公表値の出典がある', () => {
+  for (const [key, kind] of Object.entries(DS.PARTS))
+    for (const [id, part] of Object.entries(kind.items)) {
+      if (key === 'cam' && id === 'none') continue;
+      assert.ok(part.m > 0, `${key} ${id} の重さ`);
+      assert.match(part.src, /^https:/, `${key} ${id} の出典`);
+    }
+});
+
 test('合わない部品の組み合わせには、理由を出す', () => {
   const five = DS.startSet('source5');
   const errorOf = (change) => DS.assemble({ ...five, ...change }).err.join();

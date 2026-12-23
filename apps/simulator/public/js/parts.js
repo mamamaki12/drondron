@@ -367,18 +367,64 @@
         },
       },
     },
+    // proto：電波の方式（同じ方式のプロポとつながる）、out：フライトコントローラーへ送る信号
+    rx: {
+      name: '受信機',
+      items: {
+        rp1: {
+          name: 'RadioMaster RP1 V2（ExpressLRS）',
+          m: 2.2,
+          w: 0.5,
+          proto: 'ELRS24',
+          out: ['CRSF'],
+          src: 'https://www.radiomasterrc.com/products/rp1-expresslrs-2-4ghz-nano-receiver',
+        },
+        crossfire: {
+          name: 'TBS Crossfire Nano RX',
+          m: 0.5,
+          w: 0.5,
+          proto: 'CRSF',
+          out: ['CRSF', 'SBUS', 'PPM', 'PWM'],
+          src: 'https://team-blacksheep.com/products/prod:crossfire_nano_rx',
+        },
+        rxsr: {
+          name: 'FrSky R-XSR（ACCST / ACCESS）',
+          m: 1.5,
+          w: 0.5,
+          proto: 'FRSKY',
+          out: ['SBUS', 'PPM'],
+          src: 'https://www.getfpv.com/radios/receivers/frsky-r-xsr-2-4ghz-16ch-accst-micro-receiver-w-s-bus-cppm.html',
+        },
+        ia6b: {
+          name: 'FlySky FS-iA6B（AFHDS 2A）',
+          m: 14.9,
+          w: 0.5,
+          proto: 'AFHDS2A',
+          out: ['IBUS'],
+          src: 'https://www.getfpv.com/flysky-fs-ia6b-receiver-6ch-2-4g-afhds-2a-telemetry-receiver.html',
+        },
+        r3006sb: {
+          name: 'Futaba R3006SB（T-FHSS）',
+          m: 8.5,
+          w: 0.5,
+          proto: 'TFHSS',
+          out: ['SBUS'],
+          src: 'https://motionrc.com/products/futaba-r3006sb-6-channel-t-fhss-telemetry-receiver-01102306-3',
+        },
+      },
+    },
   };
   // フレームを選んだときの、組み合わせの出発点
   const SETS = {
-    source5: ['f60_1950', 't5147', 'b6s1300', 'bls55', 'f405', 'o4pro'],
-    evoque5: ['f60_1750', 'gf51466', 'b6s1800', 'bls55', 'f405', 'o4pro'],
-    chimera7: ['f90_1300', 'hq7043', 'b6s2200', 'bls55', 'f405', 'o4pro'],
-    f450: ['air2216', 't1045', 'b4s3700', 'air20', 'pix6c', 'none'],
-    x500: ['air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none'],
+    source5: ['f60_1950', 't5147', 'b6s1300', 'bls55', 'f405', 'o4pro', 'rp1'],
+    evoque5: ['f60_1750', 'gf51466', 'b6s1800', 'bls55', 'f405', 'o4pro', 'rp1'],
+    chimera7: ['f90_1300', 'hq7043', 'b6s2200', 'bls55', 'f405', 'o4pro', 'rp1'],
+    f450: ['air2216', 't1045', 'b4s3700', 'air20', 'pix6c', 'none', 'rp1'],
+    x500: ['air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'],
   };
-  const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam'];
+  const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam', 'rx'];
   const ESTIMATED =
-    '電池の内部抵抗、配線・受信機・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
+    '電池の内部抵抗、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
   const startSet = (f) => Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] : f]));
   const fixBuild = (b) => {
     const f = b && Object.hasOwn(PARTS.frame.items, b.frame) ? b.frame : 'source5',
@@ -448,7 +494,7 @@
   // ---- 組み立て ----
   function assemble(b) {
     const P = Object.fromEntries(KEYS.map((k) => [k, PARTS[k].items[b[k]]]));
-    const { frame: F, motor: M, prop: R, battery: B, esc: E, fc, cam } = P;
+    const { frame: F, motor: M, prop: R, battery: B, esc: E, fc, cam, rx } = P;
     const err = [],
       warn = [];
     const L = (F.wb / 2000) * Math.SQRT1_2,
@@ -459,7 +505,7 @@
       err.push(`このESCは${E.s[0]}〜${E.s[1]}S用です。${B.s}Sの電池はつなげません。`);
 
     const fpv = F.style === 'fpv',
-      mass = (F.m + 4 * M.m + 4 * R.m + B.m + E.m + fc.m + cam.m + F.wire) / 1000;
+      mass = (F.m + 4 * M.m + 4 * R.m + B.m + E.m + fc.m + cam.m + rx.m + F.wire) / 1000;
     // 回る部分の慣性：プロペラは先細りの板、モーターは重さの半分が外周で回るとみなす（推定）
     const rs = M.st[0] / 2000 + 0.0015,
       J = 0.6 * (R.m / 1000) * ((D * D) / 12) + 0.5 * (M.m / 1000) * rs * rs;
@@ -470,7 +516,7 @@
       S: B.s,
       Ah: B.mah / 1000,
       Rp: packR(B),
-      aux: fc.w + cam.w + 1,
+      aux: fc.w + cam.w + rx.w,
       cellV,
     };
     // 推力が0になる進み方（ピッチの約1.2倍）。推定
@@ -502,7 +548,7 @@
       I[1] += (a * 2 * L * L) / 3;
     }
     const hub = fpv ? [0.04, 0.03, 0.14] : [0.12, 0.04, 0.14];
-    put(F.m * 0.5 + (E.arm ? 0 : E.m) + fc.m + cam.m + F.wire, 0, 0, 0, ...hub);
+    put(F.m * 0.5 + (E.arm ? 0 : E.m) + fc.m + cam.m + rx.m + F.wire, 0, 0, 0, ...hub);
     const box = B.box.map((v) => v / 1000);
     put(B.m, 0, fpv ? 0.046 : -0.04, 0, box[1], box[2], box[0]);
 
