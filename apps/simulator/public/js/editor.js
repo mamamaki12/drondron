@@ -18,7 +18,16 @@
       this.src.value = set.code;
       $('smp').innerHTML =
         '<option value="">見本</option>' +
-        DS.PROGRAM_SAMPLES.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+        [...new Set(DS.PROGRAM_SAMPLES.map((s) => s.group))]
+          .map(
+            (g) =>
+              `<optgroup label="${g}">` +
+              DS.PROGRAM_SAMPLES.map((s, i) =>
+                s.group === g ? `<option value="${i}">${s.name}</option>` : '',
+              ).join('') +
+              '</optgroup>',
+          )
+          .join('');
       for (const [code, note] of DS.PROGRAM_HELP) {
         const b = document.createElement('button'),
           c = document.createElement('code'),
