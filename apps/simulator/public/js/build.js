@@ -48,7 +48,12 @@
       ...r.err.map((t) => `<p class="bad">${t}</p>`),
       ...r.warn.map((t) => `<p class="care">${t}</p>`),
     ];
-    return `<div id="parts" role="group" aria-label="部品">${rows.join('')}
+    const samples = DS.BUILDS.map((q) => {
+      const t = DS.assemble(q.parts).stat,
+        on = DS.PART_KEYS.every((k) => q.parts[k] === b[k]);
+      return `<button type="button" id="build-${q.id}" data-build="${q.id}" aria-pressed="${on}"><b>${q.name}</b><span>${q.note}</span><i>${num(t.mass * 1000)}g・推力${num(t.twr, 1)}倍・約${num(t.minutes)}分</i></button>`;
+    });
+    return `<div id="parts" role="group" aria-label="部品"><div role="group" aria-labelledby="builds-t"><b class="lb" id="builds-t">組み方のサンプル</b><div id="builds">${samples.join('')}</div><p class="note">選ぶと下の部品が全部入れ替わります。そのあと1つずつ替えられます。分は、残り20%までのホバリング時間です。</p></div>${rows.join('')}
       <div role="status">${msg.join('')}</div>
       <table>${stat.map(([a, v]) => `<tr><th scope="row">${a}</th><td>${v}</td></tr>`).join('')}</table>
       ${r.parts.fc.gps ? '' : '<p class="note">GPSなしの構成でも、ここではGPSモードで飛べます。実機のGPSモードには、GPSが必要です。</p>'}

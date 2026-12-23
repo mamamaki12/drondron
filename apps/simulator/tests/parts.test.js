@@ -42,6 +42,18 @@ test('X500 V2 の計算が、公表のホバリング約18分（5000mAh）から
   near(stat.minutes * (5000 / 5200), 18, 0.3, 'ホバリング時間');
 });
 
+test('組み方のサンプルは、警告なしで組めて、対象の教習に合格する', () => {
+  assert.ok(DS.BUILDS.length >= 5);
+  for (const { id, parts } of DS.BUILDS) {
+    assert.deepEqual(DS.fixBuild(parts), parts, `${id}：部品のidが正しい`);
+    const { err, warn, craft } = DS.setBuild(parts);
+    assert.deepEqual([...err, ...warn], [], id);
+    for (const lesson of DS.LESSONS.filter((l) => ['hover', 'wind', 'race'].includes(l.id)))
+      if (!lesson.craft || craft.fpv)
+        for (const seed of [1, 2]) check(flyLesson(lesson, 'custom', seed), `${lesson.id} ${id}`);
+  }
+});
+
 test('どの部品にも、重さと公表値の出典がある', () => {
   for (const [key, kind] of Object.entries(DS.PARTS))
     for (const [id, part] of Object.entries(kind.items)) {

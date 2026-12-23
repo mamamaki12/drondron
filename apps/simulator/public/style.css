@@ -343,6 +343,39 @@ legend,
   border-left: 3px solid var(--rule);
   padding-left: 14px;
 }
+#builds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  gap: 8px;
+}
+#builds button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#builds button:hover {
+  background: var(--tint);
+}
+#builds button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--shu);
+  box-shadow: inset 0 0 0 1px var(--shu);
+}
+#builds b {
+  font-size: 14px;
+}
+#builds i {
+  font-style: normal;
+  color: var(--sub);
+  margin-top: auto;
+}
 .part label {
   display: block;
   font-size: 13px;

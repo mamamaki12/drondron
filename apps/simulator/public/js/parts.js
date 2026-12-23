@@ -423,6 +423,55 @@
     x500: ['air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'],
   };
   const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam', 'rx'];
+  // 組み方のサンプル：選ぶと、部品が全部そろう
+  const build = (...ids) => Object.fromEntries(KEYS.map((k, i) => [k, ids[i]]));
+  const BUILDS = [
+    {
+      id: 'first',
+      name: '初めてのFPV',
+      note: '電圧の低い4Sの電池で、5インチの推力をおさえる',
+      parts: build('source5', 'f60_1750', 'gf51466', 'b4s1400', 'bls55', 'f405', 'phoenix2', 'rp1'),
+    },
+    {
+      id: 'race',
+      name: 'レース',
+      note: '軽いフレームと小さい6Sの電池で、加速を優先する',
+      parts: build('source5', 'f60_1950', 't5147', 'b6s1300', 'bls55', 'f405', 'phoenix2', 'rp1'),
+    },
+    {
+      id: 'free',
+      name: 'アクロ撮影',
+      note: '丈夫なフレームに、デジタル映像のカメラを積む',
+      parts: build('evoque5', 'v2207_1950', 'gf51466', 'b6s1800', 'bls55', 'f405', 'o4pro', 'rp1'),
+    },
+    {
+      id: 'long',
+      name: '7インチ長距離',
+      note: '大きい2枚羽根と、900MHz帯の受信機を使う',
+      parts: build(
+        'chimera7',
+        'f90_1300',
+        'gf7042',
+        'b6s2200',
+        'bls55',
+        'f405',
+        'o4pro',
+        'crossfire',
+      ),
+    },
+    {
+      id: 'hover',
+      name: '長時間ホバリング',
+      note: '軽い10インチ機に、容量の大きい電池を積む',
+      parts: build('f450', 'air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'),
+    },
+    {
+      id: 'auto',
+      name: '自律飛行の実験',
+      note: 'GPSとPixhawkを載せた、開発用の10インチ機',
+      parts: build('x500', 'air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'),
+    },
+  ];
   const ESTIMATED =
     '電池の内部抵抗、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
   const startSet = (f) => Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] : f]));
@@ -636,6 +685,7 @@
     PART_KEYS: KEYS,
     PART_NOTE: ESTIMATED,
     PART_FIT: { MOTOR, PROP },
+    BUILDS,
     startSet,
     fixBuild,
     assemble,

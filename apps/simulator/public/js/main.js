@@ -1619,8 +1619,8 @@
     detail();
     $('det').scrollTop = sc;
   };
-  const setPart = (part, id) => {
-    set.build = DS.changePart(set.build, part, id);
+  const setParts = (b) => {
+    set.build = b;
     DS.setBuild(set.build);
     save();
     if (world) {
@@ -1629,9 +1629,15 @@
     }
     redraw();
   };
+  const setPart = (part, id) => setParts(DS.changePart(set.build, part, id));
   const link = DS.linkSheet({ set, input, save, setPart, redraw, fly: () => start(sel, false) });
   $('det').addEventListener('click', (e) => {
     if (e.target.id === 'link-go') link.open();
+    const q = e.target.closest('[data-build]');
+    if (q) {
+      setParts({ ...DS.BUILDS.find((v) => v.id === q.dataset.build).parts });
+      $(q.id).focus({ preventScroll: true });
+    }
   });
   $('det').addEventListener('change', (e) => {
     const n = e.target.name,
