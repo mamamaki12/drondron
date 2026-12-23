@@ -97,6 +97,7 @@
       rate: { c: 200, m: 670 },
       camTilt: 25,
       gimbal: false,
+      fpv: true,
       blades: 3,
       tone: 330,
     },
@@ -197,6 +198,8 @@
       this.w = [0, 0, 0];
       this.q = qYaw(yaw);
       this.n = [0, 0, 0, 0];
+      this.vb = this.c.ph ? this.c.ph.S * this.c.ph.cellV(1) : 0;
+      this.peak = { A: 0, V: this.vb, W: 0 };
       this.yawSp = yaw;
       this.armed = false;
       this.landed = true;
@@ -507,7 +510,8 @@
       }
       const km = 1 - Math.exp(-dt / c.tau),
         ks = 1 - Math.exp(-dt / 0.35);
-      for (let i = 0; i < 4; i++) this.n[i] += (t[i] - this.n[i]) * (this.armed ? km : ks);
+      if (!c.ph)
+        for (let i = 0; i < 4; i++) this.n[i] += (t[i] - this.n[i]) * (this.armed ? km : ks);
 
       // 推力に効く要素：電圧・上下の気流・地面効果・ボルテックスリング
       const vax = rv[0] * u[0] + rv[1] * u[1] + rv[2] * u[2],
@@ -535,12 +539,15 @@
         tx = 0,
         ty = 0,
         tz = 0;
+      const ro = c.ph && this.rotors(dt, t, vax);
       for (let i = 0; i < 4; i++) {
-        const f = c.Tmax * this.n[i] * this.n[i] * kf;
+        const f = ro
+          ? ro.T[i] * this.ge * (1 - 0.28 * this.vrs) * (1 + 0.012 * Math.min(vlat, 10))
+          : c.Tmax * this.n[i] * this.n[i] * kf;
         T += f;
         tx += -sz[i] * c.lz * f;
         tz += sx[i] * c.lx * f;
-        ty += sy[i] * c.km * f;
+        ty += sy[i] * (ro ? ro.Q[i] : c.km * f);
       }
       // 乱れによる揺れ
       const kt = Math.exp(-dt / 0.12),
@@ -645,6 +652,14 @@
       this.obstacles(dt);
 
       // 電池
+      if (c.ph) {
+        this.soc = Math.max(0, this.soc - ((this.amp * dt) / 3600 / c.ph.Ah) * (e.drain || 1));
+        if (this.soc <= 0 && this.armed) {
+          this.disarm();
+          this.events.push({ type: 'empty' });
+        }
+        return;
+      }
       this.power =
         Math.pow(Math.max(0, T), 1.5) / Math.sqrt(2 * RHO * 4 * A) / 0.55 + (this.armed ? 6 : 0);
       this.soc = Math.max(0, this.soc - ((this.power * dt) / 3600 / c.wh) * (e.drain || 1));
@@ -656,6 +671,53 @@
         this.disarm();
         this.events.push({ type: 'empty' });
       }
+    }
+
+    // 部品から組んだ機体のモーター・プロペラ・電池。t は欲しい回転数（全開を1とする）
+    rotors(dt, t, vax) {
+      const h = this.c.ph,
+        E = h.S * h.cellV(this.soc),
+        d = [0, 0, 0, 0],
+        T = [0, 0, 0, 0],
+        Q = [0, 0, 0, 0];
+      // フライトコントローラー：欲しい回転数に要る電圧を、測った電池の電圧で割って出力を決める
+      let dd = 0,
+        de = 0;
+      for (let i = 0; i < 4; i++) {
+        const w = t[i] * h.w;
+        if (this.armed)
+          d[i] = clamp((h.kt * w + h.R * ((h.kQ * w * w) / h.kt + h.i0)) / this.vb, 0, 1);
+        dd += d[i] * d[i];
+        de += d[i] * h.kt * this.n[i] * h.w;
+      }
+      // 電池の電圧：起電力 − 内部抵抗 × 電流（モーターの電流も電圧で変わるので、連立して解く）
+      const k = h.Rp / h.R,
+        V = Math.max(0, (E + k * de - (h.Rp * h.aux) / E) / (1 + k * dd));
+      let A = h.aux / E;
+      for (let i = 0; i < 4; i++) {
+        const w = this.n[i] * h.w,
+          I = this.armed ? (d[i] * V - h.kt * w) / h.R : 0;
+        A += d[i] * I;
+        // 前から風を受けるほど羽根の迎え角が減り、推力とトルクが落ちる（J：進行率）
+        const j = w > 1 ? (vax * 2 * Math.PI) / (w * h.D) / h.J0 : 0,
+          q = h.kQ * w * w * (j > 0 ? Math.max(0.25, 1 - 0.75 * j * j) : 1),
+          drag = w > 0 ? h.kt * h.i0 : 0,
+          nw = Math.max(0, w + ((h.kt * I - drag - q) / h.J) * dt);
+        T[i] = h.kT * w * w * clamp(1 - j, 0, 1.25);
+        // 機体が受ける反作用は、モーターが回転子に与えたトルク
+        Q[i] = q + (h.J * (nw - w)) / dt;
+        this.n[i] = nw / h.w;
+      }
+      this.amp = Math.max(0, A);
+      this.power = V * this.amp;
+      this.vb += (V - this.vb) * Math.min(1, dt / 0.05);
+      this.volt = this.vb / (h.S * h.cellV(1));
+      if (this.armed) {
+        this.peak.A = Math.max(this.peak.A, this.amp);
+        this.peak.V = Math.min(this.peak.V, this.vb);
+        this.peak.W = Math.max(this.peak.W, this.power);
+      }
+      return { T, Q };
     }
 
     // 建物・柱・ゲートとの衝突（機体は球で近似）

@@ -48,6 +48,9 @@
       localStorage.setItem(KEY, JSON.stringify(set));
     } catch (e) {}
   };
+  set.build = DS.fixBuild(set.build);
+  if (!DS.setBuild(set.build).ok) DS.setBuild((set.build = DS.startSet(set.build.frame)));
+  if (!DS.CRAFTS[set.craft]) set.craft = 'cam';
   let sel = DS.lesson(set.sel) || DS.LESSONS[0];
 
   // ---- 3D ----
@@ -105,6 +108,17 @@
     drone.add(arrow);
   };
 
+  // 部品を替えたら、3Dの機体を作り直す
+  const dropCustom = () => {
+    if (!craftG.custom) return;
+    if (arrow.parent === craftG.custom) craftG.custom.remove(arrow);
+    world.scene.remove(craftG.custom);
+    craftG.custom.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+    delete craftG.custom;
+  };
+
   // ---- 飛行の状態 ----
   let st = 'menu',
     L = sel,
@@ -148,7 +162,7 @@
     return s;
   };
   const modeOf = (l) => (l.exam || !set.mode ? l.mode : set.mode),
-    craftOf = (l) => (l.craft && !set.free ? (set.craft === 'fpv' ? 'fpv' : l.craft) : set.craft),
+    craftOf = (l) => (l.craft && !DS.CRAFTS[set.craft].fpv ? l.craft : set.craft),
     speedOf = (l) => set.speed || l.speed || 'C',
     windOf = (l) => (set.wind === '' ? l.wind || 0 : +set.wind);
 
@@ -502,7 +516,13 @@
         small = W <= 720,
         right = W > 1180;
       const a = still ? 0.5 : 0.5 + 0.42 * Math.sin(t * 0.09),
-        d = sim.craft === 'cam' ? 1.02 : sim.craft === 'fpv' ? 0.66 : 0.68;
+        d = sim.c.size
+          ? 4.4 * sim.c.size
+          : sim.craft === 'cam'
+            ? 1.02
+            : sim.craft === 'fpv'
+              ? 0.66
+              : 0.68;
       cam.position.set(
         P.x + Math.sin(a) * d,
         P.y + 0.1 * d + 0.03 * Math.sin(t * 0.13),
@@ -535,7 +555,7 @@
       cam.fov = vfov(clamp(f, 7, 56));
     } else if (view === 'chase') {
       const y = sim.yaw,
-        d = sim.craft === 'cam' ? 2.1 : 1.5,
+        d = sim.c.size ? Math.max(1.5, 8.5 * sim.c.size) : sim.craft === 'cam' ? 2.1 : 1.5,
         sp = Math.min(1.4, sim.hspeed * 0.05);
       v1.set(P.x - Math.sin(y) * (d + sp), P.y + d * 0.36, P.z + Math.cos(y) * (d + sp));
       if (!cp.lengthSq()) cp.copy(v1);
@@ -573,7 +593,12 @@
       cam2.position.copy(eye);
       cam2.lookAt(drone.position);
       const d = eye.distanceTo(drone.position);
-      cam2.fov = clamp((2 * Math.atan((sim.craft === 'cam' ? 0.34 : 0.23) / d)) / D2R, 0.2, 60);
+      cam2.fov = clamp(
+        (2 * Math.atan((sim.c.size ? 1.5 * sim.c.size : sim.craft === 'cam' ? 0.34 : 0.23) / d)) /
+          D2R,
+        0.2,
+        60,
+      );
     }
     cam2.updateProjectionMatrix();
     return r;
@@ -1148,6 +1173,12 @@
     if (m.alt) rows.push(['高度のずれ', m.alt.toFixed(2) + ' m']);
     if (run.note.land !== undefined)
       rows.push(['着陸の中心からのずれ', run.note.land.toFixed(2) + ' m']);
+    if (sim.c.ph) {
+      const k = sim.peak;
+      rows.push(['使った電池', `${Math.round((1 - sim.soc) * sim.c.ph.Ah * 1000)} mAh`]);
+      rows.push(['いちばん大きかった電流', k.A.toFixed(0) + ' A']);
+      rows.push(['いちばん低かった電圧', k.V.toFixed(1) + ' V']);
+    }
     if (run.note.spin) rows.push(['1回転の時間', run.note.spin.toFixed(1) + ' 秒']);
     if (m.max) rows.push(['いちばん速かった速度', m.max.toFixed(1) + ' m/s']);
     if (m.smooth) rows.push(['操作のなめらかさ', m.smooth + ' / 100']);
@@ -1406,10 +1437,11 @@
       seg(
         'craft',
         '機体',
-        Object.entries(DS.CRAFTS).map(([k, c]) => [k, c.name]),
+        Object.entries(DS.CRAFTS).map(([k, c]) => [k, k === 'custom' ? '部品で組む' : c.name]),
         DS.CRAFTS[craftOf(l)].note +
-          (l.craft && set.craft !== l.craft ? '。この教習はFPV機で飛びます' : ''),
+          (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : ''),
       ) +
+      (set.craft === 'custom' ? DS.buildPanel(set.build) : '') +
       seg(
         'assist',
         '補助',
@@ -1489,7 +1521,22 @@
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
   $('det').addEventListener('change', (e) => {
-    const n = e.target.name;
+    const n = e.target.name,
+      part = e.target.dataset.part;
+    if (part) {
+      set.build = DS.changePart(set.build, part, e.target.value);
+      DS.setBuild(set.build);
+      save();
+      if (world) {
+        dropCustom();
+        menuSim();
+      }
+      const sc = $('det').scrollTop;
+      detail();
+      $('det').scrollTop = sc;
+      $('part-' + part).focus({ preventScroll: true });
+      return;
+    }
     if (n && n.startsWith('s-')) {
       const k = n.slice(2),
         v = e.target.value;

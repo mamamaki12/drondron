@@ -9,6 +9,7 @@
 - 教習を飛ぶと、100点からの減点で採点します。先へ進めないときは、理由と直し方を画面に出します。
 - 自動操縦のお手本を見られます。飛んだあとは、リプレイと航跡で振り返れます。
 - タッチ、キーボード、ゲームパッド、USBでつないだRC送信機で操縦できます。
+- 実在するフレーム・モーター・プロペラ・電池などを選んで、機体を組めます。推力、電流、電池の電圧、機体の傾きやすさは、メーカーの公表値から物理で計算します。公表値のないもの（電池の内部抵抗など）は推定です。
 - 目視・追従・機体カメラの視点と、GPS・ATTI・手動の飛行モードを切り替えられます。
 - 設定と成績は、使っているブラウザの中だけに保存します。
 
@@ -56,16 +57,18 @@ http://localhost:3000 を開きます。止めるときは、起動した画面�
 
 npm の workspaces を使ったモノレポです。アプリは `apps/` の下に1つずつ置きます。上のコマンドは、リポジトリのいちばん上で実行します。
 
-| 場所                                    | 内容                                   |
-| --------------------------------------- | -------------------------------------- |
-| `apps/simulator/public/js/physics.js`   | 機体の動き、風、電池、お手本の自動操縦 |
-| `apps/simulator/public/js/lessons.js`   | 教習の手順、採点、進めない理由の文     |
-| `apps/simulator/public/js/world.js`     | 河川敷の景色とコース                   |
-| `apps/simulator/public/js/drones.js`    | 機体の形と音                           |
-| `apps/simulator/public/js/input.js`     | タッチ、キーボード、コントローラー     |
-| `apps/simulator/public/js/main.js`      | 画面、視点、リプレイ、設定             |
-| `apps/simulator/public/js/three.min.js` | 3D表示の部品（three.js r160）          |
-| `apps/simulator/tests/`                 | テスト                                 |
+| 場所                                    | 内容                                         |
+| --------------------------------------- | -------------------------------------------- |
+| `apps/simulator/public/js/physics.js`   | 機体の動き、風、電池、お手本の自動操縦       |
+| `apps/simulator/public/js/parts.js`     | 部品の公表値（出典つき）と、機体の諸元の計算 |
+| `apps/simulator/public/js/build.js`     | 部品を選ぶ画面                               |
+| `apps/simulator/public/js/lessons.js`   | 教習の手順、採点、進めない理由の文           |
+| `apps/simulator/public/js/world.js`     | 河川敷の景色とコース                         |
+| `apps/simulator/public/js/drones.js`    | 機体の形と音                                 |
+| `apps/simulator/public/js/input.js`     | タッチ、キーボード、コントローラー           |
+| `apps/simulator/public/js/main.js`      | 画面、視点、リプレイ、設定                   |
+| `apps/simulator/public/js/three.min.js` | 3D表示の部品（three.js r160）                |
+| `apps/simulator/tests/`                 | テスト                                       |
 
 ## デプロイ
 
