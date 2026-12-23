@@ -68,13 +68,14 @@
     load() {
       if (this.worker) return;
       this.state = 'load';
+      const worker = (this.worker = new Worker('js/vision-worker.js'));
       const fail = () => {
+        worker.terminate();
+        if (this.worker !== worker) return;
         this.state = 'fail';
         this.found = [];
-        this.worker.terminate();
         this.worker = null; // 次に開いたときに読み込み直す
       };
-      this.worker = new Worker('js/vision-worker.js');
       this.worker.onerror = fail;
       this.worker.onmessage = ({ data }) => {
         if (data.error) return fail();
@@ -87,6 +88,16 @@
         }
         this.ms = data.ms;
       };
+      // 別スレッドからはファイルを読めない環境があるので、ここで読んで渡す
+      const read = async (file) => {
+        const r = await fetch('vision/' + file);
+        if (!r.ok) throw new Error(`${file}：${r.status}`);
+        return r.arrayBuffer();
+      };
+      Promise.all([read('ort-wasm-simd-threaded.wasm'), read('yolox_nano.onnx')]).then(
+        (files) => worker.postMessage({ files }, files),
+        fail,
+      );
     }
     clear() {
       this.found = [];
@@ -102,7 +113,7 @@
       this.state = 'busy';
       this.last = now;
       this.next = cam;
-      this.worker.postMessage(bitmap, [bitmap]);
+      this.worker.postMessage({ bitmap }, [bitmap]);
     }
   };
 })();

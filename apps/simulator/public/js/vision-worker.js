@@ -2,27 +2,31 @@
 importScripts('vision.js', '../vision/ort.wasm.min.js');
 
 const { DS } = self,
-  SIZE = DS.VISION_SIZE,
-  root = new URL('../vision/', self.location.href).href;
+  SIZE = DS.VISION_SIZE;
 // GitHub Pages では複数スレッドの計算に必要な設定ができないので、1つで動かす
-ort.env.wasm.numThreads = 1;
-ort.env.wasm.wasmPaths = root;
+self.ort.env.wasm.numThreads = 1;
 
 const canvas = new OffscreenCanvas(SIZE, SIZE),
   ctx = canvas.getContext('2d', { willReadFrequently: true }),
   input = new Float32Array(3 * SIZE * SIZE);
-const model = ort.InferenceSession.create(root + 'yolox_nano.onnx', {
-  executionProviders: ['wasm'],
-});
-model.then(
-  () => postMessage({ ready: true }),
-  (e) => postMessage({ error: String(e) }),
-);
+let session;
 
-onmessage = async ({ data: bitmap }) => {
+// 最初に、計算の部品とモデルを受け取る
+async function open([wasm, model]) {
+  self.ort.env.wasm.wasmBinary = wasm;
+  self.ort.env.wasm.wasmPaths = {
+    mjs: new URL('../vision/ort-wasm-simd-threaded.mjs', self.location.href).href,
+  };
+  session = await self.ort.InferenceSession.create(new Uint8Array(model), {
+    executionProviders: ['wasm'],
+  });
+  postMessage({ ready: true });
+}
+
+onmessage = async ({ data: { files, bitmap } }) => {
   try {
+    if (files) return await open(files);
     const t = performance.now(),
-      session = await model,
       scale = SIZE / Math.max(bitmap.width, bitmap.height),
       w = Math.round(bitmap.width * scale),
       h = Math.round(bitmap.height * scale);
@@ -39,7 +43,7 @@ onmessage = async ({ data: bitmap }) => {
       input[2 * n + i] = px[i * 4];
     }
     const res = await session.run({
-      [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]),
+      [session.inputNames[0]]: new self.ort.Tensor('float32', input, [1, 3, SIZE, SIZE]),
     });
     // 枠は、映像の幅と高さを1とした割合で返す
     const found = DS.visionDecode(res[session.outputNames[0]].data).map((f) => ({
