@@ -1524,7 +1524,10 @@
         '機体',
         Object.entries(DS.CRAFTS).map(([k, c]) => [k, k === 'custom' ? '部品で組む' : c.name]),
         DS.CRAFTS[craftOf(l)].note +
-          (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : ''),
+          (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : '') +
+          (set.craft === 'custom'
+            ? ''
+            : '。「部品で組む」を選ぶと、ボディ、プロペラ、モーターなどを自分で選べます'),
       ) +
       (set.craft === 'custom' ? DS.buildPanel(set.build) + DS.linkPanel(set) : '') +
       seg(
@@ -1615,9 +1618,11 @@
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
   const redraw = () => {
-    const sc = $('det').scrollTop;
+    const sc = $('det').scrollTop,
+      side = $('builds')?.scrollLeft || 0;
     detail();
     $('det').scrollTop = sc;
+    if ($('builds')) $('builds').scrollLeft = side;
   };
   const setParts = (b) => {
     set.build = b;
@@ -1633,6 +1638,12 @@
   const link = DS.linkSheet({ set, input, save, setPart, redraw, fly: () => start(sel, false) });
   $('det').addEventListener('click', (e) => {
     if (e.target.id === 'link-go') link.open();
+    const j = e.target.closest('[data-jump]');
+    if (j) {
+      const h = $(j.dataset.jump);
+      h.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      h.focus({ preventScroll: true });
+    }
     const q = e.target.closest('[data-build]');
     if (q) {
       setParts({ ...DS.BUILDS.find((v) => v.id === q.dataset.build).parts });

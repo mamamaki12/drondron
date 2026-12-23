@@ -615,7 +615,17 @@
   function custom() {
     const g = new T.Group(),
       c = DS.CRAFTS.custom,
-      { frame: F, motor: Mo, battery: B, esc: E, fc: Fc, cam: Ca } = c.parts,
+      {
+        frame: F,
+        motor: Mo,
+        battery: B,
+        esc: E,
+        fc: Fc,
+        cam: Ca,
+        guard: Gu,
+        leg: Lg,
+        cover: Co,
+      } = c.parts,
       isFpv = F.style === 'fpv',
       f450 = F.style === 'f450',
       cf = M('#24272b', 0.38, { clearcoat: 0.6, clearcoatRoughness: 0.3 }),
@@ -686,9 +696,26 @@
           -armH / 2 - 0.004,
           z * 0.5,
         ).rotation.y = a;
+      if (Gu.od) {
+        // ガード：プロペラの高さの輪と、モーターの根元からの支え
+        const gr = Gu.od / 2,
+          gm = M(isFpv ? '#1d2126' : '#e9ecee', 0.55, { side: T.DoubleSide }),
+          gh = Math.max(Gu.h, 0.004),
+          gy = y + h + 0.004;
+        add(g, new T.CylinderGeometry(gr, gr, gh, 48, 1, true), gm, x, gy, z);
+        add(g, new T.TorusGeometry(gr, 0.0022, 8, 48), gm, x, gy + gh / 2, z).rotation.x = PI / 2;
+        for (let j = 0; j < 4; j++) {
+          const a1 = a + PI / 4 + (j * PI) / 2,
+            from = V(x + Math.cos(a1) * r * 0.8, y, z - Math.sin(a1) * r * 0.8),
+            to = V(x + Math.cos(a1) * gr, gy - gh / 2, z - Math.sin(a1) * gr),
+            k = add(g, cyl(0.0018, 0.0018, from.distanceTo(to), 8), gm);
+          k.position.copy(from).add(to).multiplyScalar(0.5);
+          k.quaternion.setFromUnitVectors(V(0, 1, 0), to.clone().sub(from).normalize());
+        }
+      }
       // 脚
-      if (F.style === 'x500') return;
-      const lh = F.foot - armH / 2;
+      if (F.style === 'x500' || Lg.skid) return;
+      const lh = c.foot[1] - armH / 2;
       add(
         g,
         isFpv ? cyl(0.0045, 0.0035, lh, 10) : box(0.012, lh, 0.02),
@@ -698,9 +725,9 @@
         sz * c.foot[2],
       ).rotation.y = a;
     });
-    if (F.style === 'x500') {
-      // 公表の脚の高さ 215mm：左右に1本ずつの支柱と、前後に長い足
-      const h = F.foot,
+    if (F.style === 'x500' || Lg.skid) {
+      // 左右に1本ずつの支柱と、前後に長い足
+      const h = c.foot[1],
         fx = c.foot[0];
       for (const s of [-1, 1]) {
         const top = V(s * 0.05, -0.012, 0),
@@ -790,6 +817,19 @@
           by,
           bl * 0.15,
         ).rotation.y = (s * PI) / 2;
+    if (Co.box) {
+      // 六角形のカバー
+      const [cw, ch] = Co.box;
+      add(
+        g,
+        new T.CylinderGeometry(cw * 0.3, cw / 2, ch, 6),
+        M('#e4572e', 0.35, { clearcoat: 0.6 }),
+        0,
+        deckY + 0.012 + ch / 2,
+        0,
+      );
+    } else if (Co.m)
+      add(g, box(pw + 0.004, 0.004, 0.09), M('#ff5a1f', 0.9), 0, deckY + gap + 0.003, 0);
     if (Ca.m) {
       const cm = new T.Group();
       cm.position.set(0, deckY + gap / 2 - (isFpv ? 0 : 0.002), -pl / 2 + 0.006);

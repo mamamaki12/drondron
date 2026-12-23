@@ -80,7 +80,7 @@ test('組み方のサンプルは、警告なしで組めて、対象の教習�
 test('どの部品にも、重さと公表値の出典がある', () => {
   for (const [key, kind] of Object.entries(DS.PARTS))
     for (const [id, part] of Object.entries(kind.items)) {
-      if (key === 'cam' && id === 'none') continue;
+      if (id === 'none') continue; // 付けない
       assert.ok(part.m > 0, `${key} ${id} の重さ`);
       assert.match(part.src, /^https:/, `${key} ${id} の出典`);
     }
@@ -114,6 +114,40 @@ test('部品を替えると、合わなくなる部品も一緒に替わる', ()
         assert.ok(DS.assemble(to).ok, `${frame} ${key} ${id}`);
         if (key !== 'frame') assert.equal(to.frame, frame);
       }
+  }
+});
+
+test('ボディの部品は、重さ・傾きにくさ・空気抵抗に効く', () => {
+  const plain = DS.assemble(DS.startSet('f450'));
+  for (const change of [{ guard: 'f450wide' }, { leg: 'cf200' }, { cover: 'tl2852' }]) {
+    const [[key, id]] = Object.entries(change);
+    const { ok, craft, stat } = DS.assemble({ ...DS.startSet('f450'), ...change });
+    assert.ok(ok, id);
+    near(craft.mass - plain.craft.mass, DS.PARTS[key].items[id].m / 1000, 1e-6, `${id} の重さ`);
+    assert.ok(craft.I[0] > plain.craft.I[0] && craft.dq > plain.craft.dq, id);
+    assert.ok(stat.minutes < plain.stat.minutes, id);
+  }
+  // 付かないものは止め、プロペラやフレームを替えたら外す
+  const five = { ...DS.startSet('mark4_5'), guard: 'hk5' };
+  assert.ok(DS.assemble(five).ok);
+  assert.match(DS.assemble({ ...five, guard: 'f450slim' }).err.join(), /フレームの形/);
+  assert.equal(DS.fitPart(five, 'frame', 'mark4_7').guard, 'none');
+  assert.equal(DS.fitPart(five, 'guard', 'stan3'), null);
+  // 前の版で保存した組み合わせには、ボディの部品が無い
+  const { guard, leg, cover, ...old } = DS.startSet('x500');
+  assert.deepEqual(DS.fixBuild(old), { ...old, guard: 'none', leg: 'none', cover: 'none' });
+});
+
+test('ボディの部品を付けても、お手本が教習に合格する', () => {
+  for (const [frame, change] of [
+    ['martian3', { guard: 'stan3' }],
+    ['mark4_5', { guard: 'hk5', leg: 'tpu43' }],
+    ['f450', { guard: 'f450wide', leg: 'cf200', cover: 'tl2852' }],
+  ]) {
+    const { craft } = DS.setBuild({ ...DS.startSet(frame), ...change });
+    for (const lesson of DS.LESSONS.filter((l) => ['hover', 'wind', 'race'].includes(l.id)))
+      if (!lesson.craft || craft.fpv)
+        check(flyLesson(lesson, 'custom', 1), `${lesson.id} ${frame}`);
   }
 });
 

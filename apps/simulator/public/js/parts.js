@@ -63,6 +63,17 @@
           wire: 25,
           src: 'https://oscarliang.com/source-one-v5',
         },
+        source7: {
+          name: 'TBS Source One V5（7インチ）',
+          wb: 320,
+          m: 143.5,
+          prop: 7.1,
+          holes: [16, 19],
+          style: 'fpv',
+          foot: 0.026,
+          wire: 35,
+          src: 'https://www.progressiverc.com/products/tbs-source-one-v5-7-inch-dc-quad-frame',
+        },
         evoque5: {
           name: 'iFlight Nazgul Evoque F5 V3（5インチ）',
           wb: 239,
@@ -986,6 +997,132 @@
         },
       },
     },
+    // ここからボディの部品。m は4つ分などの1組の重さ。area は前から見た面積 m²（推定）。
+    // hole：合うモーターの取り付け穴、prop：合うプロペラの直径、od：外径 m、frames：合うフレーム
+    guard: {
+      name: 'プロペラガード',
+      short: 'プロペラガード',
+      items: {
+        none: { name: 'なし', m: 0 },
+        geprc3: {
+          name: 'GEPRC 3インチ用ガード',
+          m: 6.3 * 4,
+          hole: [9],
+          prop: [2.5, 3.1],
+          od: 0.087,
+          h: 0.0205,
+          area: 0.004,
+          src: 'https://www.unmannedtechshop.co.uk/products/geprc-3-prop-guard-4pc',
+        },
+        stan3: {
+          name: 'Stan FPV 3インチ用ダクト',
+          m: 10.2 * 4,
+          hole: [9],
+          prop: [2.5, 3.05],
+          od: 0.084,
+          h: 0.036,
+          area: 0.0075,
+          src: 'https://www.getfpv.com/stan-fpv-3-injected-udp-propeller-guards-full-conversion-kit.html',
+        },
+        hk5: {
+          name: 'HobbyKing 250クラス用ガード（5インチ）',
+          q: '5 inch propeller guard',
+          m: 4.5 * 4,
+          hole: [16, 19],
+          prop: [4.5, 5.1],
+          od: 0.145,
+          h: 0.002,
+          area: 0.0012,
+          ali: true,
+          src: 'https://hobbyking.com/en_us/propeller-guards-for-the-250-class-racer-5inch-set-of-4.html',
+        },
+        f450slim: {
+          name: 'F450用ガード（軽いもの）',
+          q: 'f450 propeller guard',
+          m: 50,
+          frames: ['f450'],
+          prop: [8, 10],
+          od: 0.305,
+          h: 0.006,
+          area: 0.005,
+          ali: true,
+          src: 'https://zbotic.in/product/4pcs-blades-protection-frame-guard-protective-cover-for-f450-f550-propeller/',
+        },
+        f450wide: {
+          name: 'F450用ガード（7〜13インチ用）',
+          q: 'f450 f550 propeller guard 10 inch',
+          m: 135,
+          frames: ['f450'],
+          prop: [7, 13],
+          od: 0.31,
+          h: 0.012,
+          area: 0.01,
+          ali: true,
+          src: 'https://www.flyingtech.co.uk/product/7-13-inch-propeller-guard-pack-for-f450-f550-quadcopter/',
+        },
+      },
+    },
+    // h：床から腕までの高さ m
+    leg: {
+      name: '脚',
+      short: '脚',
+      items: {
+        none: { name: 'フレームのまま', m: 0 },
+        tpu43: {
+          name: 'JMT TPUの脚（22・23mmのモーター用）',
+          q: 'fpv tpu landing skid 4pcs',
+          m: 22,
+          hole: [16],
+          h: 0.041,
+          area: 0.003,
+          src: 'https://www.xt-xinte.com/JMT-3D-Print-TPU-Landing-Skid-3D-Printing-Landing-Gear-for-FPV-Racing-Drone-RC-Quadcopter-4pcs-Set-p687121.html',
+        },
+        dji130: {
+          name: 'DJI F450用の脚（高さ130mm）',
+          q: 'f450 landing gear',
+          m: 15 * 4,
+          frames: ['f450'],
+          h: 0.13,
+          area: 0.006,
+          ali: true,
+          src: 'https://www.getfpv.com/dji-flame-wheel-450-550-landing-gear-set-4.html',
+        },
+        cf200: {
+          name: 'F450用カーボンの脚（高さ200mm）',
+          q: 'f450 carbon fiber landing gear',
+          m: 92,
+          frames: ['f450'],
+          h: 0.2,
+          area: 0.008,
+          skid: true,
+          src: 'https://www.flyingtech.co.uk/product/carbon-fibre-multirotor-landing-gear-for-dji-f450-or-similar/',
+        },
+      },
+    },
+    cover: {
+      name: 'カバー・上の板',
+      short: 'カバー',
+      items: {
+        none: { name: 'なし', m: 0 },
+        pad: {
+          name: 'Source One V5 バッテリーパッド',
+          q: 'tbs source one v5',
+          m: 10,
+          frames: ['source5'],
+          area: 0,
+          src: 'https://oscarliang.com/source-one-v5',
+        },
+        tl2852: {
+          name: 'Tarot TL2852 カバー',
+          q: 'tarot tl2852',
+          m: 58,
+          frames: ['f450', 's500', 'x500'],
+          box: [0.155, 0.05],
+          area: 0.004,
+          src: 'https://www.flyingtech.co.uk/product/tarot-multirotor-canopy-protective-cover-tl2852',
+        },
+      },
+    },
   };
   // フレームを選んだときの、組み合わせの出発点
   const SETS = {
@@ -995,22 +1132,31 @@
     mark4_8: ['v2812_925', 'gf8040', 'b6s3300', 'bls60', 'f405', 'walksnail', 'ep1'],
     mark4_10: ['v3115_640', 'hq1050', 'cnhl6s5000', 'bls60', 'f405', 'walksnail', 'ep1'],
     s500: ['x2212_980', 't1045', 'cnhl4s5000', 'xr40', 'pix6c', 'none', 'rp1'],
+    source7: ['eco2807_1300', 'gf7040', 'b6s2200', 'bls60', 'f405', 'walksnail', 'ep1'],
     source5: ['f60_1950', 't5147', 'b6s1300', 'bls55', 'f405', 'o4pro', 'rp1'],
     evoque5: ['f60_1750', 'gf51466', 'b6s1800', 'bls55', 'f405', 'o4pro', 'rp1'],
     chimera7: ['f90_1300', 'hq7043', 'b6s2200', 'bls55', 'f405', 'o4pro', 'rp1'],
     f450: ['air2216', 't1045', 'b4s3700', 'air20', 'pix6c', 'none', 'rp1'],
     x500: ['air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'],
   };
-  const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam', 'rx'];
-  const startSet = (f) => Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] : f]));
+  const BODY = ['guard', 'leg', 'cover']; // 付けなくてもよいボディの部品
+  const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam', 'rx', ...BODY];
+  const startSet = (f) =>
+    Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] || 'none' : f]));
   // 組み方のサンプル：選ぶと、部品が全部そろう
-  const build = (...ids) => Object.fromEntries(KEYS.map((k, i) => [k, ids[i]]));
+  const build = (...ids) => Object.fromEntries(KEYS.map((k, i) => [k, ids[i] || 'none']));
   const BUILDS = [
     {
       id: 'mini',
       name: '3インチの小型機',
       note: '軽くて小さい。4Sの電池と、小さい基板を使う',
       parts: startSet('martian3'),
+    },
+    {
+      id: 'duct',
+      name: 'ガード付きの3インチ',
+      note: 'プロペラをダクトで囲む。ぶつけやすい練習向け',
+      parts: { ...startSet('martian3'), guard: 'stan3' },
     },
     {
       id: 'ali5',
@@ -1062,7 +1208,7 @@
     },
   ];
   const ESTIMATED =
-    '電池の内部抵抗、一部のモーターの抵抗と無負荷電流、モーターの取り付け穴の間隔、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
+    '電池の内部抵抗、一部のモーターの抵抗と無負荷電流、モーターの取り付け穴の間隔、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さ、空気抵抗（ガード・脚・カバーの分を含む）、ガードの強さは、公表値が見つからないため推定です。モーターの配置は正方形とみなします。ガードが推力を増減させる効果は、計算に入れていません。';
   const fixBuild = (b) => {
     const f = b && Object.hasOwn(PARTS.frame.items, b.frame) ? b.frame : 'source5',
       out = startSet(f);
@@ -1154,9 +1300,20 @@
   const holeOf = (m) => (m.st[0] < 20 ? 9 : m.st[1] > 10 && m.shaft === 'm5' ? 19 : 16);
 
   // ---- 組み立て ----
+  // ボディの部品が付かない理由。付くときは空
+  function bodyWhy(k, b) {
+    const q = PARTS[k].items[b[k]],
+      M = PARTS.motor.items[b.motor],
+      R = PARTS.prop.items[b.prop];
+    if (q.frames && !q.frames.includes(b.frame)) return 'フレームの形';
+    if (q.hole && !q.hole.includes(holeOf(M))) return '取り付け穴';
+    if (q.prop && (R.d < q.prop[0] || R.d > q.prop[1])) return 'プロペラの大きさ';
+    if (k === 'leg' && q.hole && PARTS.frame.items[b.frame].style !== 'fpv') return 'フレームの形';
+    return '';
+  }
   function assemble(b) {
     const P = Object.fromEntries(KEYS.map((k) => [k, PARTS[k].items[b[k]]]));
-    const { frame: F, motor: M, prop: R, battery: B, esc: E, fc, cam, rx } = P;
+    const { frame: F, motor: M, prop: R, battery: B, esc: E, fc, cam, rx, guard, leg, cover } = P;
     const err = [],
       warn = [],
       why = []; // 飛べない理由を一言で
@@ -1175,13 +1332,30 @@
     if (B.s < E.s[0] || B.s > E.s[1])
       no('電圧', `このESCは${E.s[0]}〜${E.s[1]}S用です。${B.s}Sの電池はつなげません。`);
 
+    for (const k of BODY) {
+      const t = bodyWhy(k, b);
+      if (t) no(t, `「${P[k].name}」は、${t}が合わないため付きません。`);
+    }
     if (E.hole && fc.hole && E.hole !== fc.hole)
       warn.push(
         `ESC（${E.hole}mm）とフライトコントローラー（${fc.hole}mm）は、取り付け穴の間隔が違います。変換の台が要ります。`,
       );
 
     const fpv = F.style === 'fpv',
-      mass = (F.m + 4 * M.m + 4 * R.m + B.m + E.m + fc.m + cam.m + rx.m + F.wire) / 1000;
+      mass =
+        (F.m +
+          4 * M.m +
+          4 * R.m +
+          B.m +
+          E.m +
+          fc.m +
+          cam.m +
+          rx.m +
+          F.wire +
+          guard.m +
+          leg.m +
+          cover.m) /
+        1000;
     // 回る部分の慣性：プロペラは先細りの板、モーターは重さの半分が外周で回るとみなす（推定）
     const rs = M.st[0] / 2000 + 0.0015,
       J = 0.6 * (R.m / 1000) * ((D * D) / 12) + 0.5 * (M.m / 1000) * rs * rs;
@@ -1217,6 +1391,10 @@
       [-1, -1],
     ]) {
       put(corner, x * L, 0.01, z * L);
+      // ガードは輪（同じ慣性の四角い板に置き換える）、脚は腕の下の棒
+      const ring = ((guard.od || 0) / 2) * Math.sqrt(6);
+      put(guard.m / 4, x * L, 0.015, z * L, ring, 0, ring);
+      put(leg.m / 4, x * L * 0.72, -(leg.h || 0) / 2, z * L * 0.72, 0, leg.h || 0, 0);
       // 腕（フレームの半分の重さ）は、中心から先端まで一様な棒
       const a = (F.m * 0.5) / 4000;
       I[0] += (a * L * L) / 3;
@@ -1228,10 +1406,14 @@
     const box = B.box.map((v) => v / 1000);
     put(B.m, 0, fpv ? 0.046 : -0.04, 0, box[1], box[2], box[0]);
 
+    put(cover.m, 0, 0.04, 0, 0.15, 0.05, 0.15);
+
     // 空気抵抗：X500 V2 の飛行試験の近似式（arXiv 2504.07802）を、大きさで換算
     const disc = (PI * D * D) / 4,
       dl = 0.5 * RHO * 0.01492 * 19.43 * Math.sqrt((mass * disc) / (1.55 * 0.05067)),
-      dq = 0.5 * RHO * 0.01492 * (F.wb / 500);
+      // ボディの部品は、前から見た面積に抗力係数1を掛けて足す（推定）
+      extra = BODY.reduce((a, k) => a + (P[k].area || 0), 0),
+      dq = 0.5 * RHO * (0.01492 * (F.wb / 500) + extra);
 
     const W = mass * G,
       twr = (4 * Tmax) / W;
@@ -1264,7 +1446,8 @@
       hover = draw(ph, 0.6, W / 4);
       minutes = ((B.mah / 1000) * 0.8 * 60) / hover.A; // 残り20%まで
     }
-    const big = L + D / 2,
+    const rim = guard.od ? guard.od / 2 : 0,
+      big = L + Math.max(D / 2, rim),
       wh = Math.sqrt(W / 4 / ph.kT),
       tau = J / ((ph.kt * ph.kt) / ph.R + 2 * ph.kQ * wh);
     // 約0.11秒を超えると、試し飛行で姿勢を保てなかった
@@ -1286,10 +1469,12 @@
       R: D / 2,
       dl,
       dq,
-      foot: [fpv ? L : L * 0.72, F.foot, fpv ? L * 0.95 : L * 0.72],
+      guard: rim,
+      foot: [fpv ? L : L * 0.72, leg.h || F.foot, fpv ? L * 0.95 : L * 0.72],
       clear: 0.03,
       wh: (B.mah / 1000) * 3.7 * B.s,
-      bump: fpv ? 3 : 1.2,
+      // ガードがあると、1.5倍の速さまで当たっても壊れないとみなす（推定）
+      bump: (fpv ? 3 : 1.2) * (rim ? 1.5 : 1),
       rate: fpv ? (F.prop > 6 ? { c: 180, m: 550 } : { c: 200, m: 670 }) : { c: 150, m: 420 },
       camTilt: fpv ? 25 : 0,
       gimbal: false,
@@ -1316,10 +1501,19 @@
   function fitPart(b, k, id) {
     if (k === 'frame') return startSet(id);
     const n = { ...b, [k]: id };
+    // 付かなくなるボディの部品は外す
+    for (const q of BODY) if (q !== k && bodyWhy(q, n)) n[q] = 'none';
     if (assemble(n).ok) return n;
     const F = PARTS.frame.items[b.frame];
     if (k === 'motor' && !F.holes.includes(holeOf(PARTS.motor.items[id]))) return null;
     if (k === 'prop' && PARTS.prop.items[id].d > F.prop) return null;
+    if (BODY.includes(k)) {
+      const q = PARTS[k].items[id];
+      if (q.frames && !q.frames.includes(b.frame)) return null;
+      if (q.hole && !q.hole.some((h) => F.holes.includes(h))) return null;
+      if (q.prop && q.prop[1] < F.prop * 0.9) return null; // 小さい機体用
+      if (k === 'leg') return null;
+    }
     const set = startSet(b.frame),
       // 出発点の部品を先に試す
       ids = (q) => [...new Set([set[q], ...Object.keys(PARTS[q].items)])],
@@ -1349,6 +1543,7 @@
   Object.assign(DS, {
     PARTS,
     PART_KEYS: KEYS,
+    BODY_KEYS: BODY,
     PART_NOTE: ESTIMATED,
     PART_FIT: { MOTOR, PROP },
     holeOf,

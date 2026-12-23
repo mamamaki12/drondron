@@ -599,7 +599,9 @@
             vy = this.v[1] + wr[1],
             vz = this.v[2] + wr[2];
           if (b[3]) {
-            if (this.armed) hit = 'プロペラが地面に当たった';
+            // ガードがあれば、軽く触れただけでは止まらない
+            if (this.armed && (!c.guard || vy < -1.5 || u[1] < 0.3))
+              hit = 'プロペラが地面に当たった';
           } else {
             this.contact++;
             if (this.airT > 0.15 && vy < -0.2) {
@@ -723,7 +725,7 @@
     // 建物・柱・ゲートとの衝突（機体は球で近似）
     obstacles() {
       const c = this.c,
-        r = (c.lx + c.R) * 0.92,
+        r = (c.lx + Math.max(c.R, c.guard || 0)) * 0.92,
         p = this.p;
       let n = null,
         pen = 0,

@@ -16,7 +16,18 @@
     fc: (p) => `${p.fw}・${num(p.m, 1)}g・${p.gps ? 'GPSあり' : 'GPSなし'}`,
     cam: (p) => (p.m ? `${p.m}g` : 'カメラを積まない'),
     rx: (p) => `${p.m}g・出力 ${p.out.join('、')}`,
+    guard: (p) => (p.m ? `4つで${num(p.m, 1)}g` : 'ガードを付けない'),
+    leg: (p) =>
+      p.m ? `1組で${p.m}g・高さ${num(p.h * 1000)}mm` : 'フレームに付いている脚や腕で着陸する',
+    cover: (p) => (p.m ? `${p.m}g` : 'カバーを付けない'),
   };
+  // 画面に並べる順番と見出し
+  const GROUPS = [
+    ['body', 'ボディ', ['frame', 'guard', 'leg', 'cover']],
+    ['power', 'プロペラとモーター', ['prop', 'motor']],
+    ['elec', '電池と電子部品', ['battery', 'esc', 'fc', 'cam', 'rx']],
+  ];
+  const OPTION = ['cam', ...DS.BODY_KEYS]; // なくても飛べる部品
   // 何をする部品か
   const ROLE = {
     frame: '機体の骨組みです。最初に決めます。',
@@ -28,6 +39,9 @@
     fc: '傾きを測って、姿勢を保つ頭脳です。',
     cam: '飛んでいる映像を送ります。目で見て飛ばすなら、なくても飛べます。',
     rx: 'プロポの電波を受け取ります。',
+    guard: 'プロペラを囲んで、人や壁に当たったときの傷を減らします。重くなり、風も受けます。',
+    leg: '着陸のとき、床から機体を離します。',
+    cover: '中の部品を守ります。',
   };
   const AXIS = { m2: '小型機用のT字の取り付け', m5: '5mm軸', air: '空撮機用の軸' };
   // 今の組み合わせで、その部品に必要な条件と、満たしているか
@@ -56,7 +70,13 @@
       E.hole ? `ESCと同じ${E.hole}mmの取り付け穴。自律飛行にはGPS` : '自律飛行にはGPS',
       !E.hole || !fc.hole || E.hole === fc.hole,
     ],
-    cam: () => ['なくても飛べる', true],
+    cam: () => ['', true],
+    guard: ({ guard: Q, prop: R }) => [
+      Q.m ? `${num(R.d, 1)}インチのプロペラと、モーターの取り付け穴に合う` : '',
+      true,
+    ],
+    leg: () => ['', true],
+    cover: () => ['', true],
     rx: ({ rx }) => [`プロポと同じ方式（これは${WAVE[rx.proto]}）`, true],
   };
   const WAVE = {
@@ -66,7 +86,7 @@
     AFHDS2A: 'AFHDS 2A',
     TFHSS: 'T-FHSS',
   };
-  const count = (k, p) => (k === 'motor' || k === 'prop' || p.arm ? 4 : 1);
+  const count = (k, p) => (k === 'motor' || k === 'prop' || k === 'guard' || p.arm ? 4 : 1);
   const shop = (p) => {
     const q = (p.q || p.name.replace(/（.*?）/g, ' ')).toLowerCase().match(/[a-z0-9.]+/g);
     return (
@@ -104,7 +124,7 @@
       const also = DS.PART_KEYS.filter((v) => v !== k && n[v] !== b[v]).map((v) => P[v].short);
       return also.length ? `（${also.join('と')}も替わる）` : '';
     };
-    const rows = DS.PART_KEYS.map((k, i) => {
+    const row = (k, i) => {
       const p = r.parts[k],
         [need, ok] = NEED[k](r.parts, s);
       // そのまま付くもの、ほかも替わるもの、合わないものの順に並べる
@@ -120,12 +140,12 @@
         .sort((x, y) => x.rank - y.rank);
       const links = [p.src, p.src2].filter(Boolean).map((u) => link(u, '出典'));
       if (p.src) links.push(shop(p));
-      return `<div class="part"><label for="part-${k}"><i>${i + 1}</i>${P[k].name}${k === 'cam' ? '（なくてもよい）' : ` × ${count(k, p)}`}</label>
+      return `<div class="part"><label for="part-${k}"><i>${i + 1}</i>${P[k].name}${OPTION.includes(k) ? '（なくてもよい）' : ` × ${count(k, p)}`}</label>
         <p class="note" id="role-${k}">${ROLE[k]}</p>
-        <p class="need ${ok ? '' : 'ng'}" id="need-${k}"><b>${ok ? '✓' : '！'} 条件</b> ${need}</p>
+        ${need ? `<p class="need ${ok ? '' : 'ng'}" id="need-${k}"><b>${ok ? '✓' : '！'} 条件</b> ${need}</p>` : ''}
         <select id="part-${k}" data-part="${k}" aria-describedby="role-${k} need-${k}">${opts.map((o) => o.html).join('')}</select>
         <p class="note">${SPEC[k](p)} ${links.join(' ')}</p>${p.mhz900 ? '<p class="care">900MHz帯の海外向けの製品は、日本では使えないものがあります。買う前に技適の有無を確かめてください。</p>' : ''}</div>`;
-    });
+    };
     const stat = [
       ['全体の重さ', `${num(s.mass * 1000)} g`],
       ['推力と重さの比', `${num(s.twr, 1)} 倍`],
@@ -162,9 +182,24 @@
       (k) =>
         `<tr><th scope="row">${P[k].short}</th><td>${r.parts[k].name.replace(/（.*?）| × 4/g, '')}</td><td>${k === 'prop' ? '右回り2 左回り2' : count(k, r.parts[k])}</td></tr>`,
     );
-    return `<div id="parts" role="group" aria-label="部品"><div role="group" aria-labelledby="builds-t"><b class="lb" id="builds-t">組み方のサンプル</b><div id="builds">${samples.join('')}</div><p class="note">まずサンプルを選び、下で1つずつ替えるのが簡単です。分は、残り20%までのホバリング時間です。</p></div>
+    // 見出しへ飛ぶボタン。今選んでいる主な部品も見せる
+    const jump = GROUPS.map(
+      ([id, name, ks]) =>
+        `<button type="button" data-jump="pg-${id}"><b>${name}</b><span>${ks
+          .slice(0, 2)
+          .filter((k) => r.parts[k].m)
+          .map((k) => r.parts[k].name.replace(/（.*?）/g, ''))
+          .join('、')}</span></button>`,
+    );
+    let n = 0;
+    const groups = GROUPS.map(
+      ([id, name, ks]) =>
+        `<section aria-labelledby="pg-${id}"><h3 id="pg-${id}" tabindex="-1">${name}</h3>${ks.map((k) => row(k, n++)).join('')}</section>`,
+    );
+    return `<div id="parts" role="group" aria-label="部品"><div role="group" aria-labelledby="jump-t"><b class="lb" id="jump-t">部品を選ぶ</b><div id="jump">${jump.join('')}</div></div>
+      <div role="group" aria-labelledby="builds-t"><b class="lb" id="builds-t">組み方のサンプル（横に動かせます）</b><div id="builds">${samples.join('')}</div><p class="note">まずサンプルを選び、下で1つずつ替えるのが簡単です。分は、残り20%までのホバリング時間です。</p></div>
       <div role="status">${msg.join('')}</div>
-      <p class="note">飛ばすには、下の1〜8の部品が要ります（カメラは、なくても飛べます）。フレームを替えると、ほかの部品もそのフレームに合うものに替わります。</p>${rows.join('')}
+      <p class="note">「なくてもよい」と書いた部品のほかは、全部要ります。フレームを替えると、ほかの部品もそのフレームに合うものに替わります。</p>${groups.join('')}
       <table>${stat.map(([a, v]) => `<tr><th scope="row">${a}</th><td>${v}</td></tr>`).join('')}</table>
       ${r.parts.fc.gps ? '' : '<p class="note">GPSなしの構成でも、ここではGPSモードで飛べます。実機のGPSモードには、GPSが必要です。</p>'}
       <details><summary>買うものの一覧</summary><table class="buy">${buy.join('')}</table>
