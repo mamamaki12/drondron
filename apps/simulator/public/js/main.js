@@ -107,7 +107,9 @@
   for (const k of ['pointerup', 'touchend', 'keydown'])
     addEventListener(k, () => st !== 'menu' && snd.wake(), { capture: true, passive: true });
 
+  const vision = new DS.Vision();
   let world,
+    targets = null, // カメラで見つける的
     craftG = {},
     drone = null,
     arrow;
@@ -167,7 +169,7 @@
       wind,
       windDir: (seed * 2.399) % (2 * PI),
       seed,
-      boxes: world.boxes,
+      boxes: l.vision ? world.boxes.concat(DS.targetBoxes()) : world.boxes,
       cyls: world.cyls,
       h: DS.terrain.h,
       water: DS.terrain.water,
@@ -224,6 +226,12 @@
     view = l.cam || (!asProg && (view === 'fpv' || view === 'top') ? 'los' : view);
     gimbal = l.id === 'orbit' ? 0 : -8;
     world.course(l, set.assist > 0 || l.exam);
+    vision.clear();
+    if (l.vision) {
+      vision.load();
+      if (!targets) world.scene.add((targets = DS.buildTargets()));
+    }
+    if (targets) targets.visible = !!l.vision;
     $('menu').hidden = $('res').hidden = $('pause').hidden = true;
     $('hud').hidden = false;
     $('rp').hidden = true;
@@ -285,6 +293,8 @@
     editor.open(false);
     st = 'menu';
     demo = false;
+    vision.clear();
+    if (targets) targets.visible = false;
     $('menu').hidden = false;
     $('hud').hidden = $('res').hidden = $('pause').hidden = true;
     input.active = false;
@@ -651,7 +661,8 @@
     cam.updateProjectionMatrix();
   }
   function pip() {
-    let m = lite.matches ? set.sub : set.pip;
+    // 物を見つける教習の小窓は、いつも機体カメラ。画面全体が機体カメラのときは、的を隠さないよう出さない
+    let m = L.vision ? (view === 'fpv' ? 'off' : 'cam') : lite.matches ? set.sub : set.pip;
     if (st === 'menu' || !PIPS[m] || m === 'off') return null;
     if (view === 'fpv' && m === 'cam') m = 'zoom';
     const el = $('pip');
@@ -676,6 +687,108 @@
     cam2.updateProjectionMatrix();
     return r;
   }
+  // ---- カメラで物を見つける ----
+  const cam3 = new T.PerspectiveCamera(58, 4 / 3, 0.06, 2600),
+    seeing = () => L.vision && st !== 'menu';
+  // 見つける計算に渡す1枚を撮る。本番の画面を描く直前に隅へ描き、写し取ったあと上から描きつぶす
+  function look4(t) {
+    if (!seeing()) return vision.clear();
+    if (paused || !vision.due(t)) return;
+    const c = gl.domElement,
+      k = Math.min(1, c.width / DS.VISION_SIZE, c.height / (DS.VISION_SIZE * 0.75)),
+      w = Math.floor(DS.VISION_SIZE * k),
+      h = Math.floor(w * 0.75),
+      off = Object.values(world.g).filter((o) => o.visible),
+      a = arrow.visible;
+    onboard(cam3, 4 / 3);
+    cam3.updateProjectionMatrix();
+    for (const o of off) o.visible = false;
+    arrow.visible = false;
+    gl.setViewport(0, 0, w / dpr, h / dpr);
+    gl.clear();
+    gl.shadowMap.autoUpdate = false;
+    gl.render(world.scene, cam3);
+    for (const o of off) o.visible = true;
+    arrow.visible = a;
+    const shot = cam3.clone();
+    vision.state = 'busy';
+    createImageBitmap(c, 0, c.height - h, w, h).then(
+      (b) => vision.send(b, shot, t),
+      () => (vision.state = 'ready'),
+    );
+  }
+  // 撮った映像の中の点が、いまのカメラ c ではどこに見えるか。計算の間に向きが変わっても、枠がずれにくい
+  const seeAt = (x, y, c) => {
+    const s = vision.shot;
+    v1.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(s);
+    v1.sub(s.position).setLength(20).add(s.position).project(c);
+    return v1.z < 1 ? [(v1.x + 1) / 2, (1 - v1.y) / 2] : null;
+  };
+  const seeC = $('see');
+  let seeOn = false;
+  function seeDraw(r) {
+    const on = !!seeing();
+    if (!on && !seeOn) return;
+    const x = fit(seeC, W, H);
+    x.clearRect(0, 0, W, H);
+    seeOn = on;
+    if (!on || !vision.shot) return;
+    if (view === 'fpv') seeBoxes(x, cam, 0, 0, W, H, 14);
+    else if (r) seeBoxes(x, cam2, r.left, r.top, r.width, r.height, 11);
+  }
+  function seeBoxes(x, c, X, Y, w, h, font) {
+    const at = (px, py) => {
+      const p = seeAt(px, py, c);
+      return p && [X + p[0] * w, Y + p[1] * h];
+    };
+    x.save();
+    x.beginPath();
+    x.rect(X, Y, w, h);
+    x.clip();
+    x.font = `700 ${font}px "BIZ UDPGothic",sans-serif`;
+    x.textBaseline = 'middle';
+    for (const f of vision.found) {
+      const a = at(f.x, f.y),
+        b = at(f.x + f.w, f.y + f.h);
+      if (!a || !b) continue;
+      const s = DS.VISION_NAMES[f.k] + (font > 12 ? ` ${Math.round(f.p * 100)}%` : ''), // 小窓では名前だけ
+        lh = font + 6,
+        lw = x.measureText(s).width + 8,
+        lx = clamp(a[0] - 1, X, Math.max(X, X + w - lw)),
+        ly = Math.max(Y, a[1] - lh);
+      x.lineWidth = font > 12 ? 5 : 4;
+      x.strokeStyle = 'rgba(20,35,63,.75)';
+      x.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      x.lineWidth = 2;
+      x.strokeStyle = '#ffe14a';
+      x.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      x.fillStyle = '#ffe14a';
+      x.fillRect(lx, ly, lw, lh);
+      x.fillStyle = '#14233f';
+      x.fillText(s, lx + 4, ly + lh / 2 + 1);
+    }
+    x.restore();
+  }
+  // 見つけた物を、指示の欄に出す
+  let seeT = 0;
+  function seeSay(dt) {
+    if ((seeT += dt) < 0.4) return;
+    seeT = 0;
+    const s =
+        vision.state === 'fail'
+          ? '見つけるAIを読み込めませんでした'
+          : vision.state === 'load'
+            ? '見つけるAIを読み込んでいます'
+            : DS.visionSummary(vision.found) || '写っている物を探しています',
+      w =
+        vision.state === 'fail'
+          ? '通信を確かめて、「やり直す」を押してください。'
+          : sim.armed
+            ? '近づいたり、向きを変えたりしてみましょう。'
+            : 'モーターを始動して、人や車に近づいてみましょう。';
+    if ($('say').textContent !== s) $('say').textContent = s;
+    if ($('how').textContent !== w) $('how').textContent = w;
+  }
   function render(dt, t) {
     drone.position.fromArray(sim.p);
     drone.quaternion.fromArray(sim.q);
@@ -692,6 +805,7 @@
     world.tick(t, dt, sim.env.wind, sim.env.windDir, sim.gust);
     guides(t);
     gl.setScissorTest(false);
+    look4(t);
     gl.setViewport(0, 0, W, H);
     gl.clear();
     gl.shadowMap.autoUpdate = true;
@@ -712,6 +826,7 @@
       world.scene.fog = f;
       gl.setScissorTest(false);
     }
+    seeDraw(r);
   }
   function guides(t) {
     const G = world.g,
@@ -1099,6 +1214,7 @@
     $('go').hidden = !(st === 'fly' && !demo && !prog && !sim.armed && !sim.crashed && !run.over);
     if ((uiT += dt) < 0.08) return;
     whyNot(uiT);
+    if (L.vision && !run.over) seeSay(uiT);
     uiT = 0;
     if (prog) {
       editor.update(prog);
@@ -1168,10 +1284,11 @@
     $('bm').title = '飛行モード';
     $('bx').hidden = st === 'replay';
     $('br').hidden = st === 'replay' || lite.matches;
-    $('bp').hidden = lite.matches && st !== 'replay';
+    $('bp').hidden = !!L.vision || (lite.matches && st !== 'replay');
     if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[set.sub];
-    $('map').hidden = lite.matches && set.sub !== 'map';
-    $('p-pip').textContent = '小窓：' + SUBS[set.sub];
+    $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : set.sub !== 'map');
+    $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[set.sub]);
+    $('p-pip').disabled = !!L.vision;
     $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
     $('p-mode').disabled = !fr || !!L.prog;
     if (L.prog) {
@@ -1182,8 +1299,11 @@
       $('br').hidden = true;
     }
     $('bm').hidden = L.prog ? !prog && editor.docked : lite.matches;
-    $('pip').firstElementChild.textContent =
-      view === 'fpv' && set.pip === 'cam' ? '拡大' : PIPS[set.pip];
+    $('pip').firstElementChild.textContent = L.vision
+      ? PIPS.cam
+      : view === 'fpv' && set.pip === 'cam'
+        ? '拡大'
+        : PIPS[set.pip];
   };
   const nextView = () => {
       const k = Object.keys(VIEWS);
@@ -1192,6 +1312,7 @@
       labels();
     },
     nextPip = () => {
+      if (L.vision) return;
       const key = lite.matches ? 'sub' : 'pip',
         k = Object.keys(lite.matches ? SUBS : PIPS);
       set[key] = k[(k.indexOf(set[key]) + 1) % k.length];

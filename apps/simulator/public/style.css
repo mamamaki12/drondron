@@ -72,6 +72,13 @@ h3 {
 #hud {
   touch-action: none;
 }
+#see {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 #gl {
   position: fixed;
   inset: 0;
@@ -1125,6 +1132,9 @@ td {
   #pip {
     grid-area: 1 / 2 / 4 / 3;
     width: 84px;
+  }
+  #pip {
+    width: 108px;
   }
   #hud #tr {
     grid-area: 1 / 3 / 4 / 4;
