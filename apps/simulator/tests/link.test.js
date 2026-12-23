@@ -23,12 +23,14 @@ test('方式が違うとつながらず、替える受信機を示す', () => {
   assert.equal(plan.fix, 'rp1');
 });
 
-for (const frame of ['source5', 'x500'])
-  for (const tx of Object.keys(DS.TX))
-    test(`配線と設定に正解がある：${tx}・${frame}`, () => {
-      const plan = DS.linkPlan(tx, build(rxFor(tx), frame));
-      if (frame === 'x500' && tx === 'i6x') return assert.match(plan.why, /i-BUS/);
+for (const [fc, item] of Object.entries(DS.PARTS.fc.items))
+  for (const rx of Object.keys(RX))
+    test(`配線と設定に正解がある：${rx}・${fc}`, () => {
+      const tx = Object.keys(DS.TX).find((k) => DS.TX[k].proto === RX[rx].proto);
+      const plan = DS.linkPlan(tx, { ...build(rx), fc });
+      if (item.fw === 'PX4' && rx === 'ia6b') return assert.match(plan.why, /i-BUS/);
       assert.ok(plan.ok);
+      assert.match(plan.src, /^https:/);
       for (const pad of Object.keys(plan.pads))
         assert.ok(
           plan.fc.some((f) => plan.wire(pad, f) === ''),
@@ -36,6 +38,15 @@ for (const frame of ['source5', 'x500'])
         );
       for (const c of plan.conf) assert.ok(c.opts.includes(c.ans), c.id);
     });
+
+test('SBUSの端子がないボードでは、S.BUSをR2につなぐ', () => {
+  const sbus = (fc) => DS.linkPlan('x9dp', { ...build('rxsr'), fc });
+  assert.ok(!sbus('f7v3').fc.includes('SBUS'));
+  assert.equal(sbus('f7v3').wire('TX', 'R2'), '');
+  assert.match(sbus('f7v3').wire('TX', 'T2'), /R2の端子/);
+  assert.equal(sbus('f405mini').wire('TX', 'SBUS'), '');
+  assert.match(sbus('f405mini').wire('TX', 'R2'), /SBUSの端子/);
+});
 
 test('配線のまちがいを止める', () => {
   const elrs = DS.linkPlan('pocket', build('rp1'));

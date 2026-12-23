@@ -153,7 +153,7 @@
             .map(([r, f]) => `${plan.pads[r]} → ${f}`)
             .join('、') || 'まだ1本もつながっていません。'
         }</p>
-        <p class="note">${src(plan.f4 ? 'https://betaflight.com/docs/wiki/boards/current/SPEEDYBEEF405V4' : plan.two ? 'https://docs.px4.io/main/en/telemetry/crsf_telemetry.html' : 'https://docs.px4.io/main/en/assembly/quick_start_pixhawk6c.html')}</p>`;
+        <p class="note">${src(plan.src)}</p>`;
     }
     function lines() {
       const box = $('lk-w'),
@@ -176,7 +176,7 @@
     function vConf() {
       if (!plan.conf.length)
         return '<p>この組み合わせでは、設定する項目はありません。PPM/SBUSの端子に来た信号は、標準のPX4がそのまま読みます。</p>';
-      return `<p>${plan.f4 ? 'Betaflight の設定画面と同じ項目です。' : 'PX4 の設定（QGroundControl の Parameters）と同じ項目です。'}受信機の信号を読めるように選びます。</p>
+      return `<p>${plan.bf ? 'Betaflight の設定画面と同じ項目です。' : 'PX4 の設定（QGroundControl の Parameters）と同じ項目です。'}受信機の信号を読めるように選びます。</p>
         <div class="lk-c">${plan.conf
           .map(
             (c) =>
@@ -226,7 +226,7 @@
         <ol id="lk-s"></ol>
         <div class="lk-a"><button class="b" id="lk-arm" aria-pressed="false">アームスイッチ：切</button><button class="b s" id="lk-off">プロポの電源を切る</button></div>
         <div id="lk-mo"><i></i><i></i><i></i><i></i><p id="lk-ms" role="status"></p></div>${sticks()}
-        <p class="note">時間は Betaflight 4.5 の初期設定で、電波が切れて0.3秒は直前の値を保ち、そのあとスロットルを0にし、最後の受信から1.5秒で止まります。${plan.f4 ? '' : 'PX4 では動作を選べます（帰還や着陸など）。選んだとおりに動くかを、同じように確かめます。'} ${src('https://betaflight.com/docs/wiki/guides/current/Failsafe')}</p>`;
+        <p class="note">時間は Betaflight 4.5 の初期設定で、電波が切れて0.3秒は直前の値を保ち、そのあとスロットルを0にし、最後の受信から1.5秒で止まります。${plan.bf ? '' : 'PX4 では動作を選べます（帰還や着陸など）。選んだとおりに動くかを、同じように確かめます。'} ${src('https://betaflight.com/docs/wiki/guides/current/Failsafe')}</p>`;
     }
 
     // ---- 毎フレーム ----

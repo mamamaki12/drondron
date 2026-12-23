@@ -68,6 +68,17 @@
   // 受信機の端子の呼び名。Crossfire は CH1 が送信、CH2 が受信
   const RXPAD = { crossfire: { TX: 'CH1（TX）', RX: 'CH2（RX）' } };
   const VMIN = { r3006sb: 4.6 }; // 受信機の電源の下限 V（取扱説明書）
+  // Betaflight のボードの配線の出典と、SBUS 専用の端子の有無。ないボードは S.BUS も R2 で読む
+  const BOARD = {
+    f405: { sbus: true, src: 'https://betaflight.com/docs/wiki/boards/current/SPEEDYBEEF405V4' },
+    f405mini: {
+      sbus: true,
+      src: 'https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2024/02/SpeedyBee-f405-mini-stack-Manual-en.pdf',
+    },
+    f7v3: {
+      src: 'https://aws.robu.in/wp-content/uploads/2023/07/SpeedyBee_F7V3_Stack_Manua1.2_EN.pdf',
+    },
+  };
   const SIG = { CRSF: 'CRSF', SBUS: 'S.BUS', IBUS: 'i-BUS' };
 
   function linkPlan(txId, b) {
@@ -75,7 +86,9 @@
       P = DS.PARTS,
       rx = P.rx.items[b.rx],
       sig = rx.out[0],
-      f4 = b.fc === 'f405';
+      bf = P.fc.items[b.fc].fw === 'Betaflight',
+      board = BOARD[b.fc],
+      sPad = bf && board.sbus ? 'SBUS' : 'R2';
     if (tx.proto !== rx.proto) {
       const fix = Object.keys(P.rx.items).find((k) => P.rx.items[k].proto === tx.proto);
       return {
@@ -84,7 +97,7 @@
         why: `電波の方式が違うので、つながりません。プロポは${PROTO[tx.proto]}、受信機は${PROTO[rx.proto]}です。`,
       };
     }
-    if (!f4 && sig === 'IBUS')
+    if (!bf && sig === 'IBUS')
       return {
         ok: false,
         why: 'Pixhawk 6C の受信機用の端子は PPM と S.BUS 用です。この受信機が出す i-BUS は読めません。別のプロポと受信機を選んでください。',
@@ -95,13 +108,13 @@
       ? { V: '電源（5V）', G: 'GND', TX: name.TX || 'TX', RX: name.RX || 'RX' }
       : { V: '電源（＋）', G: 'GND', TX: SIG[sig] };
     const low = VMIN[b.rx] > 4.5;
-    const fc = f4
-      ? { '5V': 'V', '4V5': 'V', G: 'G', T2: 'T', R2: 'R', SBUS: 'S' }
+    const fc = bf
+      ? { '5V': 'V', '4V5': 'V', G: 'G', T2: 'T', R2: 'R', ...(board.sbus && { SBUS: 'S' }) }
       : two
         ? { 'TELEM1 VCC': 'V', 'TELEM1 TX': 'T', 'TELEM1 RX': 'R', 'TELEM1 GND': 'G' }
         : { 'PPM/SBUS 電源': 'V', 'PPM/SBUS 信号': 'S', 'PPM/SBUS GND': 'G', 'TELEM1 TX': 'T' };
     // 受信機の端子 → つなぐ先の種類
-    const goal = { V: 'V', G: 'G', TX: sig === 'SBUS' ? 'S' : 'R', RX: 'T' };
+    const goal = { V: 'V', G: 'G', TX: sig === 'SBUS' && (!bf || board.sbus) ? 'S' : 'R', RX: 'T' };
     const wire = (r, f) => {
       const k = fc[f],
         want = goal[r];
@@ -113,18 +126,18 @@
       if (r === 'G' || k === 'G') return 'GNDはGNDどうしをつなぎます。';
       if (two)
         return 'TXは「送る側」、RXは「受ける側」です。受信機のTXはフライトコントローラーのRXへ、交差させてつなぎます。';
-      return f4
-        ? `${SIG[sig]}は、信号を読める${sig === 'SBUS' ? 'SBUS' : 'R2'}の端子につなぎます。`
+      return bf
+        ? `${SIG[sig]}は、信号を読める${sig === 'SBUS' ? sPad : 'R2'}の端子につなぎます。`
         : '信号は、PPM/SBUSの信号の端子につなぎます。';
     };
-    const conf = f4
+    const conf = bf
       ? [
           {
             id: 'port',
             name: '受信機を読む端子（Ports の Serial RX）',
             opts: ['UART1', 'UART2', 'UART3', 'UART6'],
             ans: 'UART2',
-            why: `${sig === 'SBUS' ? 'SBUSの端子は、中でUART2' : 'R2・T2の端子は、UART2'}につながっています。`,
+            why: `${sig === 'SBUS' && board.sbus ? 'SBUSの端子は、中でUART2' : 'R2・T2の端子は、UART2'}につながっています。`,
           },
           {
             id: 'prov',
@@ -159,7 +172,12 @@
             },
           ]
         : [];
-    return { ok: true, sig, pads, fc: Object.keys(fc), wire, conf, f4, two };
+    const src = bf
+      ? board.src
+      : two
+        ? 'https://docs.px4.io/main/en/telemetry/crsf_telemetry.html'
+        : 'https://docs.px4.io/main/en/assembly/quick_start_pixhawk6c.html';
+    return { ok: true, sig, pads, fc: Object.keys(fc), wire, conf, bf, src };
   }
 
   // ---- バインド ----
