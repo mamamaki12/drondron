@@ -552,7 +552,6 @@
     const p = run.p;
     if (run.over) return;
     $('say').textContent = p.say;
-    $('card').classList.toggle('pg', !!L.prog);
     $('how').textContent = DS.fillHow(p.how || '', set.stick, input.src === 'kb' && !demo);
     $('card').classList.toggle('alert', !!p.alert);
     if (set.voice && (first || spoken !== p.say))
@@ -1291,6 +1290,7 @@
     $('p-pip').disabled = !!L.vision;
     $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
     $('p-mode').disabled = !fr || !!L.prog;
+    $('card').classList.toggle('pg', !!L.prog && !prog);
     if (L.prog) {
       // 飛行モードは変えないので、同じ場所を止めるボタンと、書く画面を開くボタンに使う
       $('bm').textContent = prog ? '止める' : 'プログラム';

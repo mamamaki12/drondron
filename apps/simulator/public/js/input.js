@@ -122,6 +122,8 @@
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
+      // これがないと、スティックを離した直後にボタンを押しても、1回目が効かないことがある
+      el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
     }
     pads() {
       try {

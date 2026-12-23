@@ -1181,6 +1181,9 @@ td {
   #msg p {
     padding-block: 1px;
   }
+  #map {
+    width: 72px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
