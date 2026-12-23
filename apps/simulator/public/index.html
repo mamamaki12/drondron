@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>ドローン教習場</title>
+    <meta
+      name="description"
+      content="ドローンの操縦を練習する3Dフライトシミュレーター。離陸から国家試験のコース、FPVレースまで、採点とお手本つきで練習できます。"
+    />
+    <meta name="theme-color" content="#0f2038" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=BIZ+UDPGothic:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="gl" aria-label="教習場の3D表示"></canvas>
+
+    <main id="menu">
+      <div id="ttl">
+        <div>
+          <h1>ドローン教習場</h1>
+          <p id="lead">景色を準備しています…</p>
+        </div>
+      </div>
+      <div id="book">
+        <section id="list" aria-label="教習の一覧">
+          <div id="log"></div>
+          <div id="rows"></div>
+        </section>
+        <section id="det">
+          <div id="head">
+            <div>
+              <h2 id="ln"></h2>
+              <p id="aim"></p>
+            </div>
+            <div id="cta">
+              <button class="b" id="fly" disabled>飛ばす</button
+              ><button class="b s" id="demo" disabled>お手本を見る</button>
+            </div>
+            <dl id="cond"></dl>
+            <p id="tip"></p>
+          </div>
+          <div id="opts">
+            <div id="segs" style="display: grid; gap: 15px"></div>
+            <details id="dev" style="margin-top: 16px">
+              <summary>コントローラーと送信機</summary>
+              <p class="note" id="gpn"></p>
+              <button class="b s" id="asg">スティックを割り当てる</button>
+              <p id="asm" role="status" hidden style="font-weight: 700"></p>
+              <p class="note">
+                RCの送信機は、USBでつないで「ジョイスティック」か「シミュレーター」のモードにすると使えます。実機と同じ送信機で練習すると、指の動きがそのまま身につきます。
+              </p>
+            </details>
+            <details style="margin-top: 12px">
+              <summary>読み上げ・感度・画質</summary>
+              <label class="ck"><input type="checkbox" id="o-voice" />指示を音声で読み上げる</label>
+              <label
+                ><span class="lb">スティックの効き方（右ほど、真ん中付近がおだやか）</span
+                ><input type="range" id="o-curve" min="0" max="0.7" step="0.05"
+              /></label>
+              <label
+                ><span class="lb">目視の自動ズーム（左にすると実際の見え方に近い）</span
+                ><input type="range" id="o-zoom" min="0" max="1" step="0.1"
+              /></label>
+              <div id="segq"></div>
+            </details>
+            <details style="margin-top: 12px">
+              <summary>採点とコースのもとにした資料</summary>
+              <p class="note">
+                二等・一等の教習は、国土交通省の<a
+                  href="https://www.mlit.go.jp/koku/content/001971375.pdf"
+                  >二等</a
+                >・<a href="https://www.mlit.go.jp/koku/content/001971374.pdf">一等</a
+                >の実地試験実施細則（マルチローター、2026年6月5日から適用の版）の寸法・手順・制限時間・減点に合わせています。「大きくふらつく」「急な加減速」など数値の決まりがないものは、このシミュレーターで決めた目安で判定します。口述試験は含みません。実際の試験の合否を保証するものではありません。
+              </p>
+            </details>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="hud" hidden>
+      <div id="tl">
+        <div id="card">
+          <div class="t"><span id="hn"></span><b id="hs"></b></div>
+          <p id="say" aria-live="polite"></p>
+          <p id="how"></p>
+          <p id="fix" role="status"></p>
+          <div id="bar"><i></i></div>
+        </div>
+        <div id="msg" role="status"></div>
+        <canvas id="map" aria-label="真上から見た位置"></canvas>
+      </div>
+      <div id="tr">
+        <button id="bm"></button><button id="bv"></button><button id="bp"></button
+        ><button id="br">やり直す</button><button id="bx">一時停止</button>
+      </div>
+      <div id="pip"><span></span></div>
+      <div id="btm">
+        <canvas class="stk" id="sl" aria-label="左スティック"></canvas>
+        <div id="mid">
+          <button id="go">モーター始動</button>
+          <div id="rp" hidden>
+            <button id="rpp">再生</button
+            ><input
+              type="range"
+              id="rps"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="再生位置"
+            /><button id="rpx">2倍</button><button id="rpe">閉じる</button>
+          </div>
+          <div id="inst">
+            <canvas id="att"></canvas>
+            <dl>
+              <div>
+                <dt>高度</dt>
+                <dd id="i-a"></dd>
+              </div>
+              <div>
+                <dt>距離</dt>
+                <dd id="i-d"></dd>
+              </div>
+              <div>
+                <dt>速度</dt>
+                <dd id="i-v"></dd>
+              </div>
+              <div>
+                <dt>昇降</dt>
+                <dd id="i-c"></dd>
+              </div>
+              <div>
+                <dt>風</dt>
+                <dd><span id="wa">↑</span><span id="i-w"></span></dd>
+              </div>
+              <div>
+                <dt>電池</dt>
+                <dd id="i-b"></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <canvas class="stk" id="sr" aria-label="右スティック"></canvas>
+      </div>
+    </div>
+
+    <div class="sheet" id="pause" hidden>
+      <div role="dialog" aria-label="一時停止中">
+        <h2>一時停止中</h2>
+        <button class="b" id="p-go">続ける</button
+        ><button class="b s" id="p-re">最初からやり直す</button
+        ><button class="b s" id="p-snd">音：中</button
+        ><button class="b s" id="p-ex">教習の一覧へ戻る</button>
+        <div id="keys">
+          <b>W S</b><span>上昇・下降</span><b>A D</b><span>機首の回転</span><b>↑ ↓</b
+          ><span>前進・後退</span><b>← →</b><span>左右の移動</span><b>Shift</b
+          ><span>一緒に押すと、いっぱいに倒す</span><b>Enter</b><span>モーター始動・停止</span
+          ><b>C</b><span>視点を変える</span><b>V</b><span>小窓を変える</span><b>[ ]</b
+          ><span>カメラの角度</span><b>R</b><span>やり直す</span><b>P</b><span>一時停止・再開</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="res" hidden>
+      <div role="dialog" aria-label="結果">
+        <div id="rh">
+          <div>
+            <h2 id="rn"></h2>
+            <p id="rw"></p>
+            <p id="pt"></p>
+          </div>
+          <div id="rs"></div>
+        </div>
+        <div id="rg">
+          <div>
+            <section>
+              <h3>航跡（上から）</h3>
+              <canvas id="c1"></canvas>
+            </section>
+            <section>
+              <h3>高度と速度</h3>
+              <canvas id="c2"></canvas>
+            </section>
+          </div>
+          <div>
+            <section>
+              <h3>次に直すところ</h3>
+              <ul id="tips"></ul>
+            </section>
+            <section>
+              <h3>減点</h3>
+              <ul id="ded"></ul>
+            </section>
+            <section>
+              <h3>飛び方の数字</h3>
+              <table id="nums"></table>
+            </section>
+          </div>
+        </div>
+        <div id="ra">
+          <button class="b" id="r-re">もう一度飛ばす</button
+          ><button class="b s" id="r-nx">次の教習へ</button
+          ><button class="b s" id="r-rp">リプレイを見る</button
+          ><button class="b s" id="r-ex">一覧へ戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="err" hidden></div>
+    <script
+      src="js/three.min.js"
+      onerror="
+        document.getElementById('err').hidden = false;
+        document.getElementById('err').textContent =
+          '3Dの部品を読み込めませんでした。通信を確かめて、開き直してください。';
+      "
+    ></script>
+    <script src="js/physics.js"></script>
+    <script src="js/lessons.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/drones.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

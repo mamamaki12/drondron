@@ -1,0 +1,23 @@
+{
+  "name": "drondron",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ドローン教習場のモノレポ",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @drondron/simulator",
+    "start": "npm run start -w @drondron/simulator",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
