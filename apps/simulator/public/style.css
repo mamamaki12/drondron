@@ -72,6 +72,13 @@ h3 {
 #hud {
   touch-action: none;
 }
+#see {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 #gl {
   position: fixed;
   inset: 0;

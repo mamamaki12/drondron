@@ -12,6 +12,7 @@
 - タッチ、キーボード、ゲームパッド、USBでつないだRC送信機で操縦できます。
 - 実在するフレーム・プロペラ・モーター・電池や、プロペラガード・脚・カバーを選んで、機体を組めます。部品は92種類で、AliExpressで探すリンクを付けています。部品ごとに必要な条件と、ほかに買うものの一覧も出ます。目的別の組み方のサンプルを10個用意しています。推力、電流、電池の電圧、機体の傾きやすさは、メーカーの公表値から物理で計算します。公表値のないもの（電池の内部抵抗など）は推定です。
 - 組んだ機体の受信機と、実在のプロポ5種類から選んだものを接続する手順（配線、設定、バインド、スティックと電波切れの確認）を練習できます。本物の機体には何も送りません。
+- 「カメラで物を見つける」では、機体カメラの映像からAIが人・車・トラックなどを見つけ、枠と名前を出します（試作）。計算は使っている端末の中だけで行い、映像はどこにも送りません。写真で学習した公開モデルなので、見落としや見間違いがあります。
 - 目視・追従・機体カメラの視点と、GPS・ATTI・手動の飛行モードを切り替えられます。
 - 設定と成績は、使っているブラウザの中だけに保存します。
 
@@ -73,22 +74,26 @@ http://localhost:3000 を開きます。止めるときは、起動した画面�
 
 npm の workspaces を使ったモノレポです。アプリは `apps/` の下に1つずつ置きます。上のコマンドは、リポジトリのいちばん上で実行します。
 
-| 場所                                    | 内容                                                       |
-| --------------------------------------- | ---------------------------------------------------------- |
-| `apps/simulator/public/js/physics.js`   | 機体の動き、風、電池、お手本の自動操縦                     |
-| `apps/simulator/public/js/parts.js`     | 部品の公表値（出典つき）と、機体の諸元の計算               |
-| `apps/simulator/public/js/build.js`     | 部品を選ぶ画面                                             |
-| `apps/simulator/public/js/link.js`      | プロポの公表値、配線・設定の正解、バインドと電波切れの動き |
-| `apps/simulator/public/js/linkui.js`    | プロポと受信機を接続する画面                               |
-| `apps/simulator/public/js/lessons.js`   | 教習の手順、採点、進めない理由の文                         |
-| `apps/simulator/public/js/world.js`     | 河川敷の景色とコース                                       |
-| `apps/simulator/public/js/drones.js`    | 機体の形と音                                               |
-| `apps/simulator/public/js/input.js`     | タッチ、キーボード、コントローラー                         |
-| `apps/simulator/public/js/program.js`   | プログラム飛行の命令と実行、見本                           |
-| `apps/simulator/public/js/editor.js`    | プログラムを書く画面                                       |
-| `apps/simulator/public/js/main.js`      | 画面、視点、リプレイ、設定                                 |
-| `apps/simulator/public/js/three.min.js` | 3D表示の部品（three.js r160）                              |
-| `apps/simulator/tests/`                 | テスト                                                     |
+| 場所                                        | 内容                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| `apps/simulator/public/js/physics.js`       | 機体の動き、風、電池、お手本の自動操縦                                |
+| `apps/simulator/public/js/parts.js`         | 部品の公表値（出典つき）と、機体の諸元の計算                          |
+| `apps/simulator/public/js/build.js`         | 部品を選ぶ画面                                                        |
+| `apps/simulator/public/js/link.js`          | プロポの公表値、配線・設定の正解、バインドと電波切れの動き            |
+| `apps/simulator/public/js/linkui.js`        | プロポと受信機を接続する画面                                          |
+| `apps/simulator/public/js/lessons.js`       | 教習の手順、採点、進めない理由の文                                    |
+| `apps/simulator/public/js/world.js`         | 河川敷の景色とコース                                                  |
+| `apps/simulator/public/js/drones.js`        | 機体の形と音                                                          |
+| `apps/simulator/public/js/input.js`         | タッチ、キーボード、コントローラー                                    |
+| `apps/simulator/public/js/program.js`       | プログラム飛行の命令と実行、見本                                      |
+| `apps/simulator/public/js/editor.js`        | プログラムを書く画面                                                  |
+| `apps/simulator/public/js/targets.js`       | カメラで見つける的（人・車など）の形と置く場所                        |
+| `apps/simulator/public/js/vision.js`        | 物を見つける計算の受け渡しと、結果を枠に直す処理                      |
+| `apps/simulator/public/js/vision-worker.js` | 物を見つける計算（別スレッド）                                        |
+| `apps/simulator/public/vision/`             | 学習済みモデル（YOLOX-Nano）と、動かす部品（ONNX Runtime Web 1.31.1） |
+| `apps/simulator/public/js/main.js`          | 画面、視点、リプレイ、設定                                            |
+| `apps/simulator/public/js/three.min.js`     | 3D表示の部品（three.js r160）                                         |
+| `apps/simulator/tests/`                     | テスト                                                                |
 
 ## デプロイ
 
@@ -98,6 +103,10 @@ npm の workspaces を使ったモノレポです。アプリは `apps/` の下�
 
 ## 利用について
 
-無断転載・再配布不可。ただし、同梱の three.js は MIT ライセンスです（表示は `apps/simulator/public/js/three.min.js` の先頭にあります）。
+無断転載・再配布不可。ただし、同梱の次の部品は、それぞれのライセンスに従います。
+
+- three.js：MIT（表示は `apps/simulator/public/js/three.min.js` の先頭）
+- ONNX Runtime Web：MIT（`apps/simulator/public/vision/LICENSE-onnxruntime.txt`）
+- 学習済みモデル [YOLOX-Nano](https://github.com/Megvii-BaseDetection/YOLOX)：Apache-2.0（`apps/simulator/public/vision/LICENSE-yolox.txt`）。配布元のファイルをそのまま使っています。
 
 採点とコースのもとにした資料：国土交通省の実地試験実施細則 [二等](https://www.mlit.go.jp/koku/content/001971375.pdf)・[一等](https://www.mlit.go.jp/koku/content/001971374.pdf)（マルチローター）
