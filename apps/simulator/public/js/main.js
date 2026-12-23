@@ -48,6 +48,10 @@
       localStorage.setItem(KEY, JSON.stringify(set));
     } catch (e) {}
   };
+  set.build = DS.fixBuild(set.build);
+  set.link = DS.fixLink(set.link);
+  if (!DS.setBuild(set.build).ok) DS.setBuild((set.build = DS.startSet(set.build.frame)));
+  if (!DS.CRAFTS[set.craft]) set.craft = 'cam';
   let sel = DS.lesson(set.sel) || DS.LESSONS[0];
 
   // ---- 3D ----
@@ -79,19 +83,30 @@
   let W = 1,
     H = 1;
   const size = () => {
-    W = innerWidth;
+    W = innerWidth - (editor.docked ? $('code').offsetWidth : 0);
     H = innerHeight;
     gl.setPixelRatio(dpr);
     gl.setSize(W, H, false);
     stickSize();
   };
+  const editor = new DS.Editor(set, save, {
+    run: () => start(L, false, true),
+    stop: () => progEnd('プログラムを止めました'),
+    resize: () => {
+      if (!world) return;
+      size();
+      labels();
+    },
+  });
   const input = new DS.Input(set),
     snd = new DS.Sound();
   snd.level(set.vol);
   for (const k of ['pointerup', 'touchend', 'keydown'])
     addEventListener(k, () => st !== 'menu' && snd.wake(), { capture: true, passive: true });
 
+  const vision = new DS.Vision();
   let world,
+    targets = null, // カメラで見つける的
     craftG = {},
     drone = null,
     arrow;
@@ -105,11 +120,25 @@
     drone.add(arrow);
   };
 
+  // 部品を替えたら、3Dの機体を作り直す
+  const dropCustom = () => {
+    if (!craftG.custom) return;
+    if (arrow.parent === craftG.custom) craftG.custom.remove(arrow);
+    world.scene.remove(craftG.custom);
+    craftG.custom.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
+    delete craftG.custom;
+  };
+
   // ---- 飛行の状態 ----
   let st = 'menu',
     L = sel,
     sim,
     run = null,
+    prog = null, // 実行中のプログラム
+    rest = null, // 実行を始めたときのスティックの位置
+    caught = true, // 手動に代わったあと、スロットルを受け取ったか
     demo = false,
     paused = false,
     acc = 0,
@@ -136,7 +165,7 @@
       wind,
       windDir: (seed * 2.399) % (2 * PI),
       seed,
-      boxes: world.boxes,
+      boxes: l.vision ? world.boxes.concat(DS.targetBoxes()) : world.boxes,
       cyls: world.cyls,
       h: DS.terrain.h,
       water: DS.terrain.water,
@@ -147,9 +176,9 @@
     s.floorY = 0;
     return s;
   };
-  const modeOf = (l) => (l.exam || !set.mode ? l.mode : set.mode),
-    craftOf = (l) => (l.craft && !set.free ? (set.craft === 'fpv' ? 'fpv' : l.craft) : set.craft),
-    speedOf = (l) => set.speed || l.speed || 'C',
+  const modeOf = (l) => (l.exam || l.prog || !set.mode ? l.mode : set.mode),
+    craftOf = (l) => (l.craft && !DS.CRAFTS[set.craft].fpv ? l.craft : set.craft),
+    speedOf = (l) => (!l.prog && set.speed) || l.speed || 'C',
     windOf = (l) => (set.wind === '' ? l.wind || 0 : +set.wind);
 
   function menuSim() {
@@ -167,8 +196,9 @@
     run = null;
     trail = [];
   }
-  function start(l, asDemo) {
+  function start(l, asDemo, asProg) {
     L = l;
+    if (prog) progEnd('');
     demo = !!asDemo;
     seed = demo ? 3 : (Date.now() % 9973) + 1;
     const k = craftOf(l);
@@ -184,13 +214,20 @@
     acc = sub = recT = endT = csc = 0;
     warned = {};
     paused = false;
+    caught = true;
     st = 'fly';
     hint = null;
     look.set(sim.p[0], 1, sim.p[2]);
     cp.set(0, 0, 0);
-    view = l.cam || (view === 'fpv' || view === 'top' ? 'los' : view);
+    view = l.cam || (!asProg && (view === 'fpv' || view === 'top') ? 'los' : view);
     gimbal = l.id === 'orbit' ? 0 : -8;
     world.course(l, set.assist > 0 || l.exam);
+    vision.clear();
+    if (l.vision) {
+      vision.load();
+      if (!targets) world.scene.add((targets = DS.buildTargets()));
+    }
+    if (targets) targets.visible = !!l.vision;
     $('menu').hidden = $('res').hidden = $('pause').hidden = true;
     $('hud').hidden = false;
     $('rp').hidden = true;
@@ -209,13 +246,51 @@
       set.ring++;
       toast('黄色い輪はお手本です。白い丸を輪に重ねるように倒します');
     }
-    if (demo) toast('自動で操縦します。スティックの動きに注目してください');
+    if (l.prog) {
+      if (asProg) progStart();
+      else editor.open(true);
+    } else if (demo) toast('自動で操縦します。スティックの動きに注目してください');
     else if (input.src === 'kb' && !set.flights)
       toast('キーボードでも飛べますが、ゲームパッドか送信機の方が練習になります');
   }
+  function progStart() {
+    editor.start();
+    rest = null;
+    prog = new DS.Program(set.code, sim);
+    if (prog.over) return progEnd();
+    if (!editor.docked) editor.open(false);
+    labels();
+  }
+  // プログラムの終わり。飛んでいれば、そのまま手動の操縦に移る（GPS なので、手を離すと止まる）
+  function progEnd(why) {
+    const p = prog,
+      o = p.over || {},
+      air = sim.armed && !sim.landed;
+    prog = null;
+    caught = !(air && input.springless);
+    sticks = { thr: 0, yaw: 0, pit: 0, rol: 0 };
+    run.p.aim = null;
+    const head = why ?? (o.error ? `${o.line}行目：${o.error}` : 'プログラムが終わりました');
+    editor.end(p, head);
+    run.p.say = head;
+    run.p.how = air
+      ? caught
+        ? 'まだ飛んでいます。ここからは自分で操縦できます。'
+        : 'まだ飛んでいます。スロットルを真ん中に合わせると、上下も操縦できます。'
+      : o.error
+        ? 'プログラムを直して、もう一度実行します。'
+        : '';
+    run.p.alert = !!o.error;
+    say();
+    labels();
+  }
   function menu() {
+    if (prog) progEnd('');
+    editor.open(false);
     st = 'menu';
     demo = false;
+    vision.clear();
+    if (targets) targets.visible = false;
     $('menu').hidden = false;
     $('hud').hidden = $('res').hidden = $('pause').hidden = true;
     input.active = false;
@@ -261,7 +336,7 @@
 
   // ---- 1コマ分の計算 ----
   function arm() {
-    if (demo || st !== 'fly' || !sim) return;
+    if (demo || prog || st !== 'fly' || !sim) return;
     if (!sim.armed) {
       if (sim.crashed) return;
       if ((sim.mode === 'ANGLE' || sim.mode === 'ACRO') && input.springless && sticks.thr > -0.8)
@@ -295,8 +370,18 @@
       seek(rpT);
       return;
     }
-    if (!demo) {
+    if (prog) {
+      // 実行中にスティックを動かしたら、すぐ手動に代わる（実機の送信機と同じ）
+      const now = input.read(dt);
+      rest = rest || now;
+      if (Object.keys(now).some((k) => Math.abs(now[k] - rest[k]) > 0.2))
+        progEnd('手動の操縦に代わりました');
+    }
+    if (!prog && !demo) {
       sticks = input.read(dt);
+      // ばねで戻らないスロットルは、真ん中を通るまで受け取らない。代わった瞬間に急降下しないため
+      if (!caught && Math.abs(sticks.thr) < 0.12) caught = true;
+      if (!caught) sticks.thr = 0;
       sim.hoverCenter = !input.springless;
       const r = input.raw(sticks);
       csc = r.lx > 0.7 && r.ly < -0.7 && r.rx < -0.7 && r.ry < -0.7 ? csc + dt : 0;
@@ -313,7 +398,14 @@
       acc -= DT;
       if (sub % 10 === 0) guide = run.p.guide(run);
       let s = sticks;
-      if (demo) {
+      if (prog && sub % 10 === 0) {
+        prog.tick(DT * 10);
+        if (prog.over) progEnd();
+      }
+      if (prog) {
+        run.p.aim = prog.vel || !prog.tg ? null : prog.tg;
+        s = sticks = prog.sticks(DT);
+      } else if (demo) {
         s = DS.coach(sim, guide, mem, DT);
         if (guide.off || run.over)
           s = { thr: sim.mode === 'ANGLE' || sim.mode === 'ACRO' ? -1 : 0, yaw: 0, pit: 0, rol: 0 };
@@ -370,7 +462,10 @@
         sim.reset(0, 0, 0);
         cp.set(0, 0, 0);
         warned = {};
-        toast('離着陸地点に戻しました。もう一度モーターを始動してください');
+        toast(
+          '離着陸地点に戻しました。' +
+            (L.prog ? 'もう一度実行できます' : 'もう一度モーターを始動してください'),
+        );
       }
     }
     if (sim.soc < 0.2 && !warned.b) {
@@ -502,7 +597,13 @@
         small = W <= 720,
         right = W > 1180;
       const a = still ? 0.5 : 0.5 + 0.42 * Math.sin(t * 0.09),
-        d = sim.craft === 'cam' ? 1.02 : sim.craft === 'fpv' ? 0.66 : 0.68;
+        d = sim.c.size
+          ? 4.4 * sim.c.size
+          : sim.craft === 'cam'
+            ? 1.02
+            : sim.craft === 'fpv'
+              ? 0.66
+              : 0.68;
       cam.position.set(
         P.x + Math.sin(a) * d,
         P.y + 0.1 * d + 0.03 * Math.sin(t * 0.13),
@@ -535,7 +636,7 @@
       cam.fov = vfov(clamp(f, 7, 56));
     } else if (view === 'chase') {
       const y = sim.yaw,
-        d = sim.craft === 'cam' ? 2.1 : 1.5,
+        d = sim.c.size ? Math.max(1.5, 8.5 * sim.c.size) : sim.craft === 'cam' ? 2.1 : 1.5,
         sp = Math.min(1.4, sim.hspeed * 0.05);
       v1.set(P.x - Math.sin(y) * (d + sp), P.y + d * 0.36, P.z + Math.cos(y) * (d + sp));
       if (!cp.lengthSq()) cp.copy(v1);
@@ -556,6 +657,8 @@
   }
   function pip() {
     let m = set.pip;
+    // 物を見つける教習の小窓は、いつも機体カメラ。画面全体が機体カメラのときは、的を隠さないよう出さない
+    if (L.vision) m = view === 'fpv' ? 'off' : 'cam';
     if (st === 'menu' || m === 'off') return null;
     if (view === 'fpv' && m === 'cam') m = 'zoom';
     const el = $('pip');
@@ -573,10 +676,117 @@
       cam2.position.copy(eye);
       cam2.lookAt(drone.position);
       const d = eye.distanceTo(drone.position);
-      cam2.fov = clamp((2 * Math.atan((sim.craft === 'cam' ? 0.34 : 0.23) / d)) / D2R, 0.2, 60);
+      cam2.fov = clamp(
+        (2 * Math.atan((sim.c.size ? 1.5 * sim.c.size : sim.craft === 'cam' ? 0.34 : 0.23) / d)) /
+          D2R,
+        0.2,
+        60,
+      );
     }
     cam2.updateProjectionMatrix();
     return r;
+  }
+  // ---- カメラで物を見つける ----
+  const cam3 = new T.PerspectiveCamera(58, 4 / 3, 0.06, 2600),
+    seeing = () => L.vision && st !== 'menu';
+  // 見つける計算に渡す1枚を撮る。本番の画面を描く直前に隅へ描き、写し取ったあと上から描きつぶす
+  function look4(t) {
+    if (!seeing()) return vision.clear();
+    if (paused || !vision.due(t)) return;
+    const c = gl.domElement,
+      k = Math.min(1, c.width / DS.VISION_SIZE, c.height / (DS.VISION_SIZE * 0.75)),
+      w = Math.floor(DS.VISION_SIZE * k),
+      h = Math.floor(w * 0.75),
+      off = Object.values(world.g).filter((o) => o.visible),
+      a = arrow.visible;
+    onboard(cam3, 4 / 3);
+    cam3.updateProjectionMatrix();
+    for (const o of off) o.visible = false;
+    arrow.visible = false;
+    gl.setViewport(0, 0, w / dpr, h / dpr);
+    gl.clear();
+    gl.shadowMap.autoUpdate = false;
+    gl.render(world.scene, cam3);
+    for (const o of off) o.visible = true;
+    arrow.visible = a;
+    const shot = cam3.clone();
+    vision.state = 'busy';
+    createImageBitmap(c, 0, c.height - h, w, h).then(
+      (b) => vision.send(b, shot, t),
+      () => (vision.state = 'ready'),
+    );
+  }
+  // 撮った映像の中の点が、いまのカメラ c ではどこに見えるか。計算の間に向きが変わっても、枠がずれにくい
+  const seeAt = (x, y, c) => {
+    const s = vision.shot;
+    v1.set(x * 2 - 1, 1 - y * 2, 0.5).unproject(s);
+    v1.sub(s.position).setLength(20).add(s.position).project(c);
+    return v1.z < 1 ? [(v1.x + 1) / 2, (1 - v1.y) / 2] : null;
+  };
+  const seeC = $('see');
+  let seeOn = false;
+  function seeDraw(r) {
+    const on = !!seeing();
+    if (!on && !seeOn) return;
+    const x = fit(seeC, W, H);
+    x.clearRect(0, 0, W, H);
+    seeOn = on;
+    if (!on || !vision.shot) return;
+    if (view === 'fpv') seeBoxes(x, cam, 0, 0, W, H, 14);
+    else if (r) seeBoxes(x, cam2, r.left, r.top, r.width, r.height, 11);
+  }
+  function seeBoxes(x, c, X, Y, w, h, font) {
+    const at = (px, py) => {
+      const p = seeAt(px, py, c);
+      return p && [X + p[0] * w, Y + p[1] * h];
+    };
+    x.save();
+    x.beginPath();
+    x.rect(X, Y, w, h);
+    x.clip();
+    x.font = `700 ${font}px "BIZ UDPGothic",sans-serif`;
+    x.textBaseline = 'middle';
+    for (const f of vision.found) {
+      const a = at(f.x, f.y),
+        b = at(f.x + f.w, f.y + f.h);
+      if (!a || !b) continue;
+      const s = DS.VISION_NAMES[f.k] + (font > 12 ? ` ${Math.round(f.p * 100)}%` : ''), // 小窓では名前だけ
+        lh = font + 6,
+        lw = x.measureText(s).width + 8,
+        lx = clamp(a[0] - 1, X, Math.max(X, X + w - lw)),
+        ly = Math.max(Y, a[1] - lh);
+      x.lineWidth = font > 12 ? 5 : 4;
+      x.strokeStyle = 'rgba(20,35,63,.75)';
+      x.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      x.lineWidth = 2;
+      x.strokeStyle = '#ffe14a';
+      x.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      x.fillStyle = '#ffe14a';
+      x.fillRect(lx, ly, lw, lh);
+      x.fillStyle = '#14233f';
+      x.fillText(s, lx + 4, ly + lh / 2 + 1);
+    }
+    x.restore();
+  }
+  // 見つけた物を、指示の欄に出す
+  let seeT = 0;
+  function seeSay(dt) {
+    if ((seeT += dt) < 0.4) return;
+    seeT = 0;
+    const s =
+        vision.state === 'fail'
+          ? '見つけるAIを読み込めませんでした'
+          : vision.state === 'load'
+            ? '見つけるAIを読み込んでいます'
+            : DS.visionSummary(vision.found) || '写っている物を探しています',
+      w =
+        vision.state === 'fail'
+          ? '通信を確かめて、「やり直す」を押してください。'
+          : sim.armed
+            ? '近づいたり、向きを変えたりしてみましょう。'
+            : 'モーターを始動して、人や車に近づいてみましょう。';
+    if ($('say').textContent !== s) $('say').textContent = s;
+    if ($('how').textContent !== w) $('how').textContent = w;
   }
   function render(dt, t) {
     drone.position.fromArray(sim.p);
@@ -594,6 +804,7 @@
     world.tick(t, dt, sim.env.wind, sim.env.windDir, sim.gust);
     guides(t);
     gl.setScissorTest(false);
+    look4(t);
     gl.setViewport(0, 0, W, H);
     gl.clear();
     gl.shadowMap.autoUpdate = true;
@@ -614,6 +825,7 @@
       world.scene.fog = f;
       gl.setScissorTest(false);
     }
+    seeDraw(r);
   }
   function guides(t) {
     const G = world.g,
@@ -650,7 +862,7 @@
               ? 0.55 + 0.25 * Math.sin(t * 6)
               : 0),
       );
-    vis('trail', (demo || st === 'replay') && trail.length > 1);
+    vis('trail', (demo || st === 'replay' || L.prog) && trail.length > 1);
     if (G.trail.visible) {
       const A = G.trail.geometry.attributes.position,
         n = Math.min(900, trail.length);
@@ -765,7 +977,7 @@
     x.beginPath();
     x.arc(m + x0 * R, m - y0 * R, ss * 0.072, 0, 7);
     x.fill();
-    x.fillStyle = demo || st === 'replay' ? '#ffb800' : '#e4491f';
+    x.fillStyle = demo || prog || st === 'replay' ? '#ffb800' : '#e4491f';
     x.beginPath();
     x.arc(m + x0 * R, m - y0 * R, ss * 0.032, 0, 7);
     x.fill();
@@ -988,17 +1200,23 @@
   let uiT = 0;
   const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   function hud(dt) {
-    const mine = st === 'fly' && !demo,
+    const mine = st === 'fly' && !demo && !prog,
       r = mine ? input.shown(sticks) : input.raw(sticks),
       h = hint && input.ring(hint),
       m = DS.STICKS[set.stick],
       o = mine ? input.org : { lx: 0, ly: 0, rx: 0, ry: 0 };
     stick($('sl'), r.lx, r.ly, h && [h.lx, h.ly], m.lx, m.ly, o.lx, o.ly);
     stick($('sr'), r.rx, r.ry, h && [h.rx, h.ry], m.rx, m.ry, o.rx, o.ry);
-    $('go').hidden = !(st === 'fly' && !demo && !sim.armed && !sim.crashed && !run.over);
+    $('go').hidden = !(st === 'fly' && !demo && !prog && !sim.armed && !sim.crashed && !run.over);
     if ((uiT += dt) < 0.08) return;
     whyNot(uiT);
+    if (L.vision && !run.over) seeSay(uiT);
     uiT = 0;
+    if (prog) {
+      editor.update(prog);
+      const t = `${prog.line}行目：${(prog.lines[prog.line - 1] || '').trim()}`;
+      if ($('say').textContent !== t) $('say').textContent = t;
+    }
     if (st === 'fly') {
       const q = trail[trail.length - 1];
       if (!q || Math.hypot(q[0] - sim.p[0], q[1] - sim.p[1], q[2] - sim.p[2]) > 0.08)
@@ -1051,8 +1269,20 @@
     $('bm').disabled = !fr;
     $('bm').title = '飛行モード';
     $('br').hidden = $('bx').hidden = st === 'replay';
-    $('pip').firstElementChild.textContent =
-      view === 'fpv' && set.pip === 'cam' ? '拡大' : PIPS[set.pip];
+    if (L.prog) {
+      // 飛行モードは変えないので、同じ場所を止めるボタンと、書く画面を開くボタンに使う
+      $('bm').textContent = prog ? '止める' : 'プログラム';
+      $('bm').title = '';
+      $('bm').disabled = false;
+      $('br').hidden = true;
+    }
+    $('bm').hidden = !!L.prog && !prog && editor.docked;
+    $('pip').firstElementChild.textContent = L.vision
+      ? PIPS.cam
+      : view === 'fpv' && set.pip === 'cam'
+        ? '拡大'
+        : PIPS[set.pip];
+    $('bp').hidden = !!L.vision;
   };
   const nextView = () => {
       const k = Object.keys(VIEWS);
@@ -1061,13 +1291,14 @@
       labels();
     },
     nextPip = () => {
+      if (L.vision) return;
       const k = Object.keys(PIPS);
       set.pip = k[(k.indexOf(set.pip) + 1) % k.length];
       save();
       labels();
     },
     nextMode = () => {
-      if (L.exam || demo || st !== 'fly') return;
+      if (L.exam || L.prog || demo || st !== 'fly') return;
       const k = Object.keys(DS.MODES);
       sim.mode = k[(k.indexOf(sim.mode) + 1) % k.length];
       sim.yawSp = sim.yaw;
@@ -1148,6 +1379,12 @@
     if (m.alt) rows.push(['高度のずれ', m.alt.toFixed(2) + ' m']);
     if (run.note.land !== undefined)
       rows.push(['着陸の中心からのずれ', run.note.land.toFixed(2) + ' m']);
+    if (sim.c.ph) {
+      const k = sim.peak;
+      rows.push(['使った電池', `${Math.round((1 - sim.soc) * sim.c.ph.Ah * 1000)} mAh`]);
+      rows.push(['いちばん大きかった電流', k.A.toFixed(0) + ' A']);
+      rows.push(['いちばん低かった電圧', k.V.toFixed(1) + ' V']);
+    }
     if (run.note.spin) rows.push(['1回転の時間', run.note.spin.toFixed(1) + ' 秒']);
     if (m.max) rows.push(['いちばん速かった速度', m.max.toFixed(1) + ' m/s']);
     if (m.smooth) rows.push(['操作のなめらかさ', m.smooth + ' / 100']);
@@ -1358,7 +1595,7 @@
   // ---- 一覧と設定 ----
   function list() {
     const done = DS.LESSONS.filter((l) => set.rec[l.id] && set.rec[l.id].pass).length,
-      all = DS.LESSONS.length - 1,
+      all = DS.LESSONS.filter((l) => !l.free).length,
       h = Math.floor(set.total / 3600),
       mi = Math.floor((set.total % 3600) / 60);
     $('log').innerHTML =
@@ -1385,6 +1622,7 @@
     $('aim').textContent = l.aim;
     $('tip').textContent = DS.fillHow(l.tip, set.stick, false);
     $('demo').hidden = !!l.free;
+    $('fly').textContent = l.prog ? 'プログラムを書く' : '飛ばす';
     $('cond').innerHTML = [
       ['飛行モード', DS.MODES[md].long],
       ['風', windOf(l) ? `風速${windOf(l)}m（向きは毎回変わる）` : 'なし'],
@@ -1406,10 +1644,14 @@
       seg(
         'craft',
         '機体',
-        Object.entries(DS.CRAFTS).map(([k, c]) => [k, c.name]),
+        Object.entries(DS.CRAFTS).map(([k, c]) => [k, k === 'custom' ? '部品で組む' : c.name]),
         DS.CRAFTS[craftOf(l)].note +
-          (l.craft && set.craft !== l.craft ? '。この教習はFPV機で飛びます' : ''),
+          (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : '') +
+          (set.craft === 'custom'
+            ? ''
+            : '。「部品で組む」を選ぶと、ボディ、プロペラ、モーターなどを自分で選べます'),
       ) +
+      (set.craft === 'custom' ? DS.buildPanel(set.build) + DS.linkPanel(set) : '') +
       seg(
         'assist',
         '補助',
@@ -1430,12 +1672,17 @@
         VOL.map((n, i) => [i, n]),
         'モーターと合図の音です。鳴らないときは、端末の音量とマナーモードを確かめてください。',
       ) +
-      seg('speed', '機体の反応', [
-        ['', '標準'],
-        ['C', 'ゆっくり'],
-        ['N', 'ふつう'],
-        ['S', 'スポーツ'],
-      ]) +
+      seg(
+        'speed',
+        '機体の反応',
+        [
+          ['', '標準'],
+          ['C', 'ゆっくり', l.prog],
+          ['N', 'ふつう', l.prog],
+          ['S', 'スポーツ', l.prog],
+        ],
+        l.prog ? 'プログラム飛行では「ふつう」です。速さはプログラムで変えます。' : '',
+      ) +
       seg('wind', '風', [
         ['', '標準'],
         [0, 'なし'],
@@ -1446,8 +1693,12 @@
       seg(
         'mode',
         '飛行モード',
-        [['', '標準'], ...Object.entries(DS.MODES).map(([k, v]) => [k, v.name, l.exam])],
-        l.exam ? '実地試験の教習では変えられません。' : '',
+        [['', '標準'], ...Object.entries(DS.MODES).map(([k, v]) => [k, v.name, l.exam || l.prog])],
+        l.exam
+          ? '実地試験の教習では変えられません。'
+          : l.prog
+            ? 'プログラム飛行は GPS だけです。'
+            : '',
       ) +
       seg(
         'sky',
@@ -1488,8 +1739,54 @@
     $('det').scrollTop = 0;
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
+  const redraw = () => {
+    const sc = $('det').scrollTop,
+      side = $('builds')?.scrollLeft || 0;
+    detail();
+    $('det').scrollTop = sc;
+    if ($('builds')) $('builds').scrollLeft = side;
+  };
+  const setParts = (b) => {
+    set.build = b;
+    DS.setBuild(set.build);
+    save();
+    if (world) {
+      dropCustom();
+      menuSim();
+    }
+    redraw();
+  };
+  const setPart = (part, id) => setParts(DS.changePart(set.build, part, id));
+  const link = DS.linkSheet({ set, input, save, setPart, redraw, fly: () => start(sel, false) });
+  $('det').addEventListener('click', (e) => {
+    if (e.target.id === 'link-go') link.open();
+    const j = e.target.closest('[data-jump]');
+    if (j) {
+      const h = $(j.dataset.jump);
+      h.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      h.focus({ preventScroll: true });
+    }
+    const q = e.target.closest('[data-build]');
+    if (q) {
+      setParts({ ...DS.BUILDS.find((v) => v.id === q.dataset.build).parts });
+      $(q.id).focus({ preventScroll: true });
+    }
+  });
   $('det').addEventListener('change', (e) => {
-    const n = e.target.name;
+    const n = e.target.name,
+      part = e.target.dataset.part;
+    if (part) {
+      setPart(part, e.target.value);
+      $('part-' + part).focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.id === 'link-tx') {
+      set.link.tx = e.target.value;
+      save();
+      redraw();
+      $('link-tx').focus({ preventScroll: true });
+      return;
+    }
     if (n && n.startsWith('s-')) {
       const k = n.slice(2),
         v = e.target.value;
@@ -1550,7 +1847,7 @@
     else if (i === 0) arm();
     else if (i === 3) nextView();
     else if (i === 2) nextPip();
-    else if (i === 8 && st === 'fly') start(L, demo);
+    else if (i === 8 && st === 'fly') start(L, demo, !!prog);
     else if (i === 4) gimbal = clamp(gimbal - 5, -90, 20);
     else if (i === 5) gimbal = clamp(gimbal + 5, -90, 20);
   };
@@ -1560,7 +1857,7 @@
     if (k === 'Enter' || k === 'Space') st === 'replay' ? $('rpp').click() : arm();
     else if (k === 'KeyC') nextView();
     else if (k === 'KeyV') nextPip();
-    else if (k === 'KeyR' && st === 'fly') start(L, demo);
+    else if (k === 'KeyR' && st === 'fly') start(L, demo, !!prog);
     else if (k === 'KeyM') nextMode();
     else if (k === 'BracketLeft') gimbal = clamp(gimbal - 5, -90, 20);
     else if (k === 'BracketRight') gimbal = clamp(gimbal + 5, -90, 20);
@@ -1570,11 +1867,12 @@
   $('go').onclick = arm;
   $('bv').onclick = nextView;
   $('bp').onclick = nextPip;
-  $('bm').onclick = nextMode;
+  $('bm').onclick = () =>
+    !L.prog ? nextMode() : prog ? progEnd('プログラムを止めました') : editor.open(true);
   $('br').onclick = () => start(L, demo);
   $('bx').onclick = () => pause(true);
   $('p-go').onclick = () => pause(false);
-  $('p-re').onclick = () => (st === 'replay' ? (pause(false), replay()) : start(L, demo));
+  $('p-re').onclick = () => (st === 'replay' ? (pause(false), replay()) : start(L, demo, !!prog));
   $('p-ex').onclick = menu;
   $('r-re').onclick = () => start(last.L, false);
   $('r-ex').onclick = menu;
@@ -1751,7 +2049,7 @@
       }
     },
     get s() {
-      return { st, sim, run, sticks, view, L };
+      return { st, sim, run, prog, sticks, view, L };
     },
     set view(v) {
       view = v;

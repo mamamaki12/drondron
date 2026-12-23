@@ -20,6 +20,8 @@
   <body>
     <canvas id="gl" aria-label="教習場の3D表示"></canvas>
 
+    <canvas id="see" aria-hidden="true"></canvas>
+
     <main id="menu">
       <div id="ttl">
         <div>
@@ -150,6 +152,38 @@
       </div>
     </div>
 
+    <section id="code" aria-label="プログラム" hidden>
+      <div id="ch">
+        <button class="b" id="run">実行</button>
+        <select id="smp" aria-label="見本を開く"></select>
+        <button id="cx">閉じる</button>
+      </div>
+      <button id="undo" hidden>見本を開く前のプログラムに戻す</button>
+      <div id="ed">
+        <div id="now" hidden></div>
+        <div id="gut" aria-hidden="true"><pre id="nos"></pre></div>
+        <textarea
+          id="src"
+          aria-label="プログラムを書くところ"
+          wrap="off"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+        ></textarea>
+      </div>
+      <p id="stat" role="status"></p>
+      <pre id="out" aria-label="print の出力"></pre>
+      <details id="ref">
+        <summary>使える命令（押すと入る）</summary>
+        <div id="cmds"></div>
+        <p class="note">
+          Python の if・while・for・def・リスト・f文字列と、time・math
+          の一部が使えます。クラスや辞書、そのほかのライブラリは使えません。
+        </p>
+      </details>
+    </section>
+
     <div class="sheet" id="pause" hidden>
       <div role="dialog" aria-label="一時停止中">
         <h2>一時停止中</h2>
@@ -212,6 +246,21 @@
       </div>
     </div>
 
+    <div class="sheet" id="link" hidden>
+      <div role="dialog" aria-modal="true" aria-labelledby="lk-t">
+        <div id="lk-h">
+          <h2 id="lk-t" tabindex="-1"></h2>
+          <button class="b s" id="lk-x">閉じる</button>
+        </div>
+        <ol id="lk-n"></ol>
+        <div id="lk-b"></div>
+        <div id="lk-f">
+          <p id="lk-m" role="status"></p>
+          <button class="b s" id="lk-p">戻る</button><button class="b" id="lk-g">次へ</button>
+        </div>
+      </div>
+    </div>
+
     <div id="err" hidden></div>
     <script
       src="js/three.min.js"
@@ -222,10 +271,18 @@
       "
     ></script>
     <script src="js/physics.js"></script>
+    <script src="js/parts.js"></script>
     <script src="js/lessons.js"></script>
     <script src="js/world.js"></script>
+    <script src="js/targets.js"></script>
     <script src="js/drones.js"></script>
     <script src="js/input.js"></script>
+    <script src="js/build.js"></script>
+    <script src="js/link.js"></script>
+    <script src="js/linkui.js"></script>
+    <script src="js/program.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/vision.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>
