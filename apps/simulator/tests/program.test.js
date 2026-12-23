@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../public/js/physics.js');
+require('../public/js/lessons.js');
 require('../public/js/program.js');
 
 const { DS } = globalThis;
@@ -26,17 +27,54 @@ const run = (src) => fly(src, { limit: 5 });
 const near = (a, b, tolerance, name) =>
   assert.ok(Math.abs(a - b) <= tolerance, `${name}：${a.toFixed(2)}（目標 ${b}）`);
 
-test('見本が、どの機体でも風があっても最後まで飛んで着陸する', () => {
-  for (const { name, src } of DS.PROGRAM_SAMPLES)
+for (const { name, src } of DS.PROGRAM_SAMPLES)
+  test(`見本が、どの機体でも風があっても最後まで飛んで着陸する：${name}`, () => {
     for (const craft of ['cam', 'mini', 'fpv'])
       for (const wind of [0, 5]) {
         const r = fly(src, { craft, wind });
-        const label = `${name} ${craft} 風${wind}m`;
+        const label = `${craft} 風${wind}m`;
         assert.ok(r.over, `${label}：終わらない`);
         assert.equal(r.over.error, null, `${label}：${r.over.line}行目 ${r.over.error}`);
         assert.ok(!r.sim.armed && r.sim.landed && !r.sim.crashed, `${label}：着陸していない`);
         near(Math.hypot(r.sim.p[0], r.sim.p[2]), 0, 0.6, `${label} 着陸のずれ`);
       }
+  });
+
+const sample = (name) => DS.PROGRAM_SAMPLES.find((s) => s.name === name).src;
+
+test('見本「レースのゲートをくぐる」が、7つのゲートの内側を通る', () => {
+  for (const wind of [0, 5]) {
+    const { path } = fly(sample('レースのゲートをくぐる'), { wind });
+    for (const g of DS.GATES) {
+      const c = Math.cos(g.yaw);
+      const s = Math.sin(g.yaw);
+      // ゲートから見た、前後・左右・上下の位置
+      const seen = path.map(([x, y, h]) => {
+        const dx = x - g.x;
+        const dy = y + g.z;
+        return [dx * s + dy * c, dx * c - dy * s, h - g.y];
+      });
+      const through = seen.some(
+        (p, i) =>
+          i && seen[i - 1][0] < 0 && p[0] >= 0 && Math.abs(p[1]) < 0.8 && Math.abs(p[2]) < 0.8,
+      );
+      assert.ok(through, `風${wind}m：ゲート${g.n}`);
+    }
+  }
+});
+
+test('見本「建物を見ながら一周する」が、機首を建物に向けたまま一周する', () => {
+  const { x, z } = DS.TOWER;
+  const around = fly(sample('建物を見ながら一周する'), { wind: 5 }).path.filter(
+    (p) => Math.abs(Math.hypot(p[0] - x, p[1] + z) - 10) < 1,
+  );
+  const sides = new Set(
+    around.map(([px, py]) => Math.round(Math.atan2(x - px, -z - py) / (Math.PI / 4))),
+  );
+  assert.ok(sides.size >= 8, `見た向きは ${sides.size} 方向`);
+  const off = around.map(([px, py, , yaw]) => Math.abs(DS.wrap(Math.atan2(x - px, -z - py) - yaw)));
+  const good = off.filter((a) => a < 0.2).length / off.length;
+  assert.ok(good > 0.9, `建物を向いていた割合 ${good.toFixed(2)}`);
 });
 
 test('移動・上下・回転が、書いた量だけ動く', () => {

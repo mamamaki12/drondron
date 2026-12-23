@@ -1284,8 +1284,30 @@
       '今の高さを出す。x（右）・y（奥）・heading（北が0度の向き）・battery（%）も読める',
     ],
   ];
+  // group は選ぶときの見出し。1つ目が、はじめて開いたときに入っている
   DS.PROGRAM_SAMPLES = [
     {
+      group: 'はじめの一歩',
+      name: '離陸して着陸する',
+      src: `# 離陸して、3秒止まってから着陸する
+drone.takeoff(1.5)
+drone.hover(3)
+drone.land()
+`,
+    },
+    {
+      group: 'はじめの一歩',
+      name: '前へ進んで戻る',
+      src: `# 前へ5m進み、向きを変えずに後ろへ戻る。数字を変えて試す
+drone.takeoff(1.5)
+drone.forward(5)
+drone.hover(1)
+drone.back(5)
+drone.land()
+`,
+    },
+    {
+      group: 'はじめの一歩',
       name: '四角に飛ぶ',
       src: `# 一辺4mの四角を描いて戻る
 drone.takeoff(1.5)
@@ -1298,21 +1320,41 @@ drone.land()
 `,
     },
     {
-      name: '決めた場所を順番に回る',
-      src: `# (右へ何m, 奥へ何m, 高さ) を順番に回る
-points = [(4, 4, 2), (-4, 8, 3), (0, 12, 1.5), (0, 0, 2)]
-
+      group: '形を描く',
+      name: '星を描く',
+      src: `# 144度ずつ回ると、5つの角がある星になる
 drone.takeoff(2)
 drone.speed(3)
 
-for x, y, h in points:
-    drone.goto(x, y, h)
-    print(f"着いた場所 {drone.x:.1f}, {drone.y:.1f} 高さ {drone.height:.1f}")
+for i in range(5):
+    drone.forward(7)
+    drone.turn_right(144)
 
 drone.land()
 `,
     },
     {
+      group: '形を描く',
+      name: '8の字を描く',
+      src: `# 進みながら回ると円になる。右回りと左回りをつなげて8の字にする
+import time
+
+speed = 2      # 進む速さ（秒速m）
+turn = 40      # 1秒に回る角度
+
+drone.takeoff(2)
+
+for way in [1, -1]:
+    drone.velocity(forward=speed, turn=turn * way)
+    time.sleep(360 / turn)
+
+drone.hover(1)
+drone.goto(0, 0)
+drone.land()
+`,
+    },
+    {
+      group: '形を描く',
       name: 'らせんで上がる',
       src: `# 回りながら進むと円になる。上昇も足すと、らせんになる
 import time
@@ -1329,6 +1371,58 @@ drone.land()
 `,
     },
     {
+      group: 'くり返しと条件',
+      name: '階段のように上がる',
+      src: `# 進む・上がるを3回くり返し、来た道を下りて戻る
+drone.takeoff(1)
+
+for i in range(3):
+    drone.forward(2)
+    drone.up(1)
+    print(i + 1, "段目 高さ", round(drone.height, 1))
+
+for i in range(3):
+    drone.down(1)
+    drone.back(2)
+
+drone.land()
+`,
+    },
+    {
+      group: 'くり返しと条件',
+      name: 'だんだん大きくなる四角',
+      src: `# 変数 size を増やしながら、角を曲がり続ける
+drone.takeoff(2)
+drone.speed(3)
+size = 1
+
+while size <= 7:
+    drone.forward(size)
+    drone.turn_right(90)
+    size += 1
+
+drone.goto(0, 0)
+drone.land()
+`,
+    },
+    {
+      group: 'くり返しと条件',
+      name: '決めた場所を順番に回る',
+      src: `# (右へ何m, 奥へ何m, 高さ) を順番に回る
+points = [(4, 4, 2), (-4, 8, 3), (0, 12, 1.5), (0, 0, 2)]
+
+drone.takeoff(2)
+drone.speed(3)
+
+for x, y, h in points:
+    drone.goto(x, y, h)
+    print(f"着いた場所 {drone.x:.1f}, {drone.y:.1f} 高さ {drone.height:.1f}")
+
+drone.land()
+`,
+    },
+    {
+      group: 'くり返しと条件',
       name: '自分で命令を作る',
       src: `# def で、ジグザグに進む命令を作る
 def zigzag(width, count):
@@ -1343,6 +1437,149 @@ drone.takeoff()
 zigzag(3, 4)
 print("電池の残り", round(drone.battery), "%")
 drone.goto(0, 0, speed=4)
+drone.land()
+`,
+    },
+    {
+      group: 'くり返しと条件',
+      name: '電池を見て帰る',
+      src: `# 往復しながら電池を見張り、3%使ったら帰る
+start = drone.battery
+count = 0
+
+drone.takeoff(2)
+drone.speed(4)
+
+while start - drone.battery < 3 and count < 10:
+    drone.goto(0, 10)
+    drone.goto(0, 0)
+    count += 1
+    print(count, "往復 電池", round(drone.battery, 1), "%")
+
+drone.land()
+`,
+    },
+    {
+      group: '自分で考えて飛ぶ',
+      name: '地面をくまなく見て回る',
+      src: `# 畑の撮影や測量のように、すき間なく往復する
+width = 12     # 横の長さ
+depth = 8      # 奥行き
+step = 2       # 列の間隔
+
+drone.takeoff(4)
+drone.speed(4)
+side = -1
+
+for y in range(2, 2 + depth + 1, step):
+    drone.goto(side * width / 2, y)
+    side = -side
+    drone.goto(side * width / 2, y)
+    print("奥へ", y, "m の列が終わった")
+
+drone.goto(0, 0)
+drone.land()
+`,
+    },
+    {
+      group: '自分で考えて飛ぶ',
+      name: 'ずれを見て自分で近づく',
+      src: `# goto を使わず、目標とのずれから速さを決めて近づく（比例制御）
+# 自動操縦の基本の考え方。gain を変えると動きが変わる
+import time
+import math
+
+goal_x = 5
+goal_y = 8
+gain = 0.8
+
+drone.takeoff(2)
+distance = 99
+
+while distance > 0.3:
+    dx = goal_x - drone.x
+    dy = goal_y - drone.y
+    distance = math.hypot(dx, dy)
+    # 遠いときに速くなりすぎないよう、3m/s までにする
+    k = min(gain, 3 / max(distance, 0.01))
+    # 機首が北を向いているので、前が奥(y)、右が右(x)
+    drone.velocity(forward=dy * k, right=dx * k)
+    time.sleep(0.1)
+
+drone.hover(1)
+print(f"目標とのずれ {distance:.2f} m")
+drone.goto(0, 0)
+drone.land()
+`,
+    },
+    {
+      group: '自分で考えて飛ぶ',
+      name: '建物を見ながら一周する',
+      src: `# 廃ビルの方を向いたまま、まわりを一周する（点検の撮り方）
+import time
+import math
+
+cx = -34       # ビルの中心（右へ何m）
+cy = 16        # ビルの中心（奥へ何m）
+radius = 10
+speed = 2
+
+drone.takeoff(4)
+drone.goto(cx, cy - radius, speed=5)
+turned = 0
+
+while turned < 360:
+    dx = cx - drone.x
+    dy = cy - drone.y
+    distance = math.hypot(dx, dy)
+    look = math.degrees(math.atan2(dx, dy))
+    # 機首のずれを、-180〜180度に直す
+    error = (look - drone.heading + 180) % 360 - 180
+    step = math.degrees(speed / distance)
+    turn = max(-60, min(60, error * 2 - step))
+    drone.velocity(forward=distance - radius, right=speed, turn=turn)
+    time.sleep(0.1)
+    turned += step * 0.1
+
+drone.hover(1)
+drone.goto(0, 0, speed=5)
+drone.land()
+`,
+    },
+    {
+      group: '自分で考えて飛ぶ',
+      name: 'レースのゲートをくぐる',
+      src: `# 7つのゲートを順番にくぐる。(右, 奥, 高さ, くぐる向き)
+import math
+
+gates = [
+    (26, 8, 1.6, 0),
+    (33, 27, 1.6, 55),
+    (51, 33, 3.0, 105),
+    (65, 19, 1.6, 170),
+    (61, -1, 1.6, 215),
+    (46, -9, 2.6, 272),
+    (31, -6, 1.6, 300),
+]
+
+def face(deg):
+    # 近いほうへ回って、機首を deg の向き（北が0）に合わせる
+    drone.turn_right((deg - drone.heading + 180) % 360 - 180)
+
+drone.takeoff(1.6)
+drone.speed(5)
+
+for x, y, h, deg in gates:
+    # ゲートの3m手前と3m先を求めて、まっすぐ通りぬける
+    dx = 3 * math.sin(math.radians(deg))
+    dy = 3 * math.cos(math.radians(deg))
+    drone.goto(x - dx, y - dy, h)
+    face(deg)
+    drone.goto(x + dx, y + dy, h, speed=3)
+    print(f"くぐった {x}, {y}")
+
+drone.goto(drone.x, drone.y, 6)
+drone.goto(0, 0, speed=6)
 drone.land()
 `,
     },
