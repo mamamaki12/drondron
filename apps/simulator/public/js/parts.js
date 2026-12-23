@@ -14,10 +14,48 @@
     // foot（床から機体の中心まで m。X500 は脚の高さ215mm）と CdA は、それ以外は推定
     frame: {
       name: 'フレーム',
+      short: 'フレーム',
       items: {
+        martian3: {
+          name: 'Martian IV 140（3インチ）',
+          wb: 140,
+          m: 40.1,
+          prop: 3.1,
+          holes: [9, 12],
+          style: 'fpv',
+          foot: 0.018,
+          wire: 10,
+          src: 'https://rcdrone.top/products/3-inch-fpv-frame-kit-martian-iv',
+        },
+        mark4_5: {
+          name: 'Mark4 225（5インチ）',
+          wb: 225,
+          m: 102,
+          prop: 5.2,
+          holes: [16],
+          style: 'fpv',
+          foot: 0.024,
+          wire: 25,
+          ali: true,
+          src: 'https://rcdrone.top/products/mark4-5inch-fpv-frame-kit',
+        },
+        mark4_7: {
+          name: 'Mark4 295（7インチ）',
+          wb: 295,
+          m: 121,
+          prop: 7.1,
+          holes: [16],
+          style: 'fpv',
+          foot: 0.026,
+          wire: 35,
+          ali: true,
+          src: 'https://rcdrone.top/products/mark4-5inch-fpv-frame-kit',
+        },
         source5: {
           name: 'TBS Source One V5（5インチ）',
           wb: 226,
+          holes: [16],
+          ali: true,
           m: 118,
           prop: 5.2,
           style: 'fpv',
@@ -28,6 +66,8 @@
         evoque5: {
           name: 'iFlight Nazgul Evoque F5 V3（5インチ）',
           wb: 239,
+          holes: [16],
+          ali: true,
           m: 256,
           prop: 5.2,
           style: 'fpv',
@@ -38,6 +78,8 @@
         chimera7: {
           name: 'iFlight Chimera7 ECO（7インチ）',
           wb: 327,
+          holes: [16, 19],
+          ali: true,
           m: 357,
           prop: 7.1,
           style: 'fpv',
@@ -45,9 +87,35 @@
           wire: 35,
           src: 'https://shop.iflight.com/Chimera7-ECO-Frame-kit-Pro2079',
         },
+        mark4_8: {
+          name: 'Mark4 V2 367（8インチ）',
+          wb: 367,
+          m: 214,
+          prop: 8.1,
+          holes: [16, 19],
+          style: 'fpv',
+          foot: 0.03,
+          wire: 40,
+          ali: true,
+          src: 'https://captainrc.com/products/3k-carbon-fiber-frame-mark4-v2-8inch-367mm-9inch-387mm-10inch-427mm-wheelbase-rc-fpv-freestyle-racing-drone-frame-kit',
+        },
+        mark4_10: {
+          name: 'Mark4 V2 427（10インチ）',
+          wb: 427,
+          m: 227,
+          prop: 10.1,
+          holes: [16, 19],
+          style: 'fpv',
+          foot: 0.03,
+          wire: 45,
+          ali: true,
+          src: 'https://captainrc.com/products/3k-carbon-fiber-frame-mark4-v2-8inch-367mm-9inch-387mm-10inch-427mm-wheelbase-rc-fpv-freestyle-racing-drone-frame-kit',
+        },
         f450: {
           name: 'DJI Flame Wheel F450（10インチ）',
           wb: 450,
+          holes: [16, 19],
+          ali: true,
           m: 282,
           prop: 10,
           style: 'f450',
@@ -55,9 +123,23 @@
           wire: 60,
           src: 'https://www.manualsdir.com/manuals/585910/dji-f450-v20-f450-v21.html?page=7',
         },
+        s500: {
+          name: 'S500（10インチ）',
+          wb: 480,
+          m: 405,
+          prop: 10.1,
+          holes: [16, 19, 25],
+          style: 'x500',
+          foot: 0.17,
+          wire: 60,
+          ali: true,
+          src: 'https://hobbyking.com/en_us/s500-glass-fiber-quadcopter-frame-480mm-integrated-pcb-version.html',
+        },
         x500: {
           name: 'Holybro X500 V2（10インチ）',
           wb: 500,
+          holes: [16, 19],
+          ali: true,
           m: 610,
           prop: 10,
           style: 'x500',
@@ -71,7 +153,134 @@
     // test：メーカーの推力試験 [プロペラ, 出力%, 電圧 V, 電流 A, 回転数 rpm, 推力 g, トルク N·m（載っているものだけ）]
     motor: {
       name: 'モーター',
+      short: 'モーター',
       items: {
+        f1404_3800: {
+          name: 'T-Motor F1404 3800KV',
+          kv: 3800,
+          m: 9.34,
+          i0: 0.5,
+          imax: 19,
+          st: [14, 4],
+          shaft: 'm2',
+          ali: true,
+          src: LIG + 'f1404-kv3800-fpv-motor.html',
+          test: [
+            ['gf3016', 60, 15.94, 6.54, 26555, 206.52],
+            ['gf3016', 80, 15.87, 11.2, 32843, 275.66],
+            ['gf3016', 100, 15.76, 16.19, 37705, 324.52],
+          ],
+        },
+        f1404_4600: {
+          name: 'T-Motor F1404 4600KV',
+          kv: 4600,
+          m: 9.34,
+          i0: 0.6,
+          imax: 20,
+          st: [14, 4],
+          shaft: 'm2',
+          ali: true,
+          src: LIG + 'f1404-kv3800-fpv-motor.html',
+          test: [
+            ['gf3016', 60, 15.88, 7.64, 30006, 233.36],
+            ['gf3016', 80, 15.78, 12.5, 35813, 300.59],
+            ['gf3016', 100, 15.64, 17.54, 40053, 344.73],
+          ],
+        },
+        // 回転数の公表がないモーターは rm（巻線の抵抗 Ω）を使う。XING-E Pro の i0 は推定
+        xinge_1800: {
+          name: 'iFlight XING-E Pro 2207 1800KV',
+          kv: 1800,
+          m: 33.8,
+          i0: 1.2,
+          imax: 35.22,
+          rm: 0.0815,
+          st: [22, 7],
+          shaft: 'm5',
+          ali: true,
+          src: 'https://www.rotorama.com/assets/docs/4ab75ddabbe2478dd6efc465bf2c7064/46333-1/xing-e-pro-2207-1800kv-manual-en.pdf',
+          test: [
+            ['5043', 100, 24, 29.95, 0, 1567],
+            ['5045', 100, 24, 27.48, 0, 1598],
+          ],
+        },
+        eco2207_1700: {
+          name: 'EMAX ECO II 2207 1700KV',
+          kv: 1700,
+          m: 33.4,
+          i0: 1.2,
+          imax: 38,
+          rm: 0.072,
+          st: [22, 7],
+          shaft: 'm5',
+          ali: true,
+          src: 'https://shop.emax-usa.com/collections/power-systems/products/eco-ii-2207-brushless-motor-1700kv-1900kv-2400kv',
+          test: [['hq5540', 100, 25.2, 35.8, 0, 1980]],
+        },
+        eco2207_1900: {
+          name: 'EMAX ECO II 2207 1900KV',
+          kv: 1900,
+          m: 33.6,
+          i0: 1.4,
+          imax: 45,
+          rm: 0.059,
+          st: [22, 7],
+          shaft: 'm5',
+          ali: true,
+          src: 'https://shop.emax-usa.com/collections/power-systems/products/eco-ii-2207-brushless-motor-1700kv-1900kv-2400kv',
+          test: [['dal5046', 100, 25.2, 40.6, 0, 2020]],
+        },
+        ex2306_1800: {
+          name: 'RCINPOWER EX2306 Plus 1800KV',
+          kv: 1800,
+          m: 34,
+          i0: 1.15,
+          imax: 40,
+          rm: 0.078,
+          st: [23, 6],
+          shaft: 'm5',
+          src: 'https://www.rotorama.com/assets/docs/46288acc249a75fa14be8147717e170f/50472-1/manual-ex2306plus-1800kv-en.pdf',
+          test: [
+            ['gf5040', 100, 22.2, 26.7, 0, 1488],
+            ['gf5045', 100, 22.2, 29.4, 0, 1519],
+          ],
+        },
+        p2306_1750: {
+          name: 'T-Motor P2306 V3 1750KV',
+          kv: 1750,
+          m: 32,
+          i0: 0.85,
+          imax: 34.8,
+          st: [23, 6],
+          shaft: 'm5',
+          src: LIG + 'p2306-v3-fpv-motor.html',
+          test: [
+            ['p49436', 60, 25.1, 11.4, 22133, 777.8],
+            ['p49436', 80, 25, 20.2, 27144, 1185.3],
+            ['p49436', 100, 24.9, 33.9, 31822, 1614.3],
+            ['t5143s', 60, 25.1, 11.7, 21868, 771.4],
+            ['t5143s', 80, 25, 20.7, 26946, 1207.8],
+            ['t5143s', 100, 24.8, 34.8, 31277, 1612.1],
+          ],
+        },
+        p2306_1950: {
+          name: 'T-Motor P2306 V3 1950KV',
+          kv: 1950,
+          m: 32,
+          i0: 1.2,
+          imax: 40.4,
+          st: [23, 6],
+          shaft: 'm5',
+          src: LIG + 'p2306-v3-fpv-motor.html',
+          test: [
+            ['p49436', 60, 25.1, 14.1, 23135, 849.2],
+            ['p49436', 80, 25, 24.3, 28476, 1314.2],
+            ['p49436', 100, 24.8, 40, 32673, 1708.6],
+            ['t5143s', 60, 25.1, 14.5, 22715, 846.1],
+            ['t5143s', 80, 25, 24.8, 28077, 1313.9],
+            ['t5143s', 100, 24.8, 40.4, 32061, 1687.9],
+          ],
+        },
         f60_1750: {
           name: 'T-Motor F60 PRO V 1750KV',
           kv: 1750,
@@ -110,6 +319,7 @@
         },
         v2207_1950: {
           name: 'T-Motor VELOX V2207 V3 1950KV',
+          ali: true,
           kv: 1950,
           m: 37.1,
           i0: 1.32,
@@ -157,6 +367,103 @@
             ['hq7043', 100, 23.01, 47.37, 18501, 2102.78],
           ],
         },
+        // 途中の行は出力%の公表がないため0にしている。全開の行は回転数の公表がない
+        eco2807_1300: {
+          name: 'EMAX ECO II 2807 1300KV',
+          kv: 1300,
+          m: 47.6,
+          i0: 1.3,
+          imax: 52,
+          rm: 0.058,
+          st: [28, 7],
+          shaft: 'm5',
+          ali: true,
+          src: 'https://www.rotorama.com/assets/docs/af1a6b7b7aa519058f4be979a30a3bcb/46221-1/emax-eco-ii-2807-1300kv-manual-en.pdf',
+          test: [
+            ['gf7040', 0, 25.2, 4.1, 11000, 500],
+            ['gf7040', 0, 25.2, 6.4, 12800, 700],
+            ['gf7040', 0, 25.2, 9.3, 14400, 900],
+            ['gf7040', 0, 25.2, 12.5, 15700, 1100],
+            ['hq7035', 0, 25.2, 4, 10100, 500],
+            ['hq7035', 0, 25.2, 6.4, 11700, 700],
+            ['hq7035', 0, 25.2, 9.2, 13200, 900],
+            ['hq7035', 0, 25.2, 12.4, 14600, 1100],
+            ['gf7040', 100, 25.2, 45.2, 0, 2490],
+            ['hq7035', 100, 25.2, 47.1, 0, 2580],
+            ['gf7042', 100, 25.2, 47.9, 0, 2190],
+            ['hq7043', 100, 25.2, 51.2, 0, 2640],
+          ],
+        },
+        bh2810_1180: {
+          name: 'BrotherHobby Avenger 2810 1180KV',
+          kv: 1180,
+          m: 65,
+          i0: 1.0,
+          imax: 43.5,
+          rm: 0.06356,
+          st: [28, 10],
+          shaft: 'm5',
+          src: 'https://www.rotorama.cz/assets/docs/2b4d3995004bfc12eea084e0cd3ae29e/51399-1/brotherhobby-avenger-2810-1180kv-manual-en.pdf',
+          test: [
+            ['hq7043', 60, 24, 11.2, 13322, 961],
+            ['hq7043', 80, 23.8, 26.7, 17706, 1807],
+            ['hq7043', 100, 23.7, 43.5, 19769, 2339],
+          ],
+        },
+        v2812_925: {
+          name: 'T-Motor VELOX V2812 925KV',
+          kv: 925,
+          m: 78.6,
+          i0: 1.16,
+          imax: 41.4,
+          st: [28, 12],
+          shaft: 'm5',
+          ali: true,
+          src: LIG + 'v2812-kv1155-fpv-motor.html',
+          test: [
+            ['gf8040', 60, 25.1, 9.8, 11764.9, 1028.3],
+            ['gf8040', 80, 24.9, 19.6, 15013, 1728.9],
+            ['gf8040', 100, 24.7, 34.7, 17843.1, 2556.5],
+            ['hq8045', 60, 25, 12, 9961.83, 1099.2],
+            ['hq8045', 80, 24.8, 24.2, 12473.19, 1787.1],
+            ['hq8045', 100, 24.5, 41.4, 14533.92, 2476.8],
+          ],
+        },
+        v2812_1155: {
+          name: 'T-Motor VELOX V2812 1155KV',
+          kv: 1155,
+          m: 78,
+          i0: 1.52,
+          imax: 63.1,
+          st: [28, 12],
+          shaft: 'm5',
+          ali: true,
+          src: LIG + 'v2812-kv1155-fpv-motor.html',
+          test: [
+            ['gf8040', 60, 25, 16.2, 14016, 1402.6],
+            ['gf8040', 80, 24.7, 34.1, 17549.3, 2375],
+            ['gf8040', 100, 24.3, 57.5, 20334.9, 3352.8],
+            ['hq8045', 60, 24.9, 19.9, 11564.01, 1511.5],
+            ['hq8045', 80, 24.5, 40.5, 14091.12, 2356.6],
+            ['hq8045', 100, 24.1, 63.1, 15759.63, 3014.2],
+          ],
+        },
+        v3115_640: {
+          name: 'T-Motor VELOX V3115 640KV',
+          kv: 640,
+          m: 113.3,
+          i0: 1.1,
+          imax: 62,
+          st: [31, 15],
+          shaft: 'm5',
+          ali: true,
+          src: LIG + 'V3115-kv640-fpv-motor.html',
+          test: [
+            ['hq1050', 60, 32, 16.1, 9540, 2107],
+            ['hq1050', 80, 32, 35.22, 12023, 3450],
+            ['hq1050', 100, 31, 60.77, 13871, 4693],
+          ],
+        },
         air2216: {
           name: 'T-Motor AIR2216II 920KV',
           kv: 920,
@@ -170,6 +477,22 @@
             ['t1045', 50, 16, 3.6, 5780, 447, 0.06],
             ['t1045', 75, 16, 9.2, 8096, 906, 0.12],
             ['t1045', 100, 16, 16.37, 9857, 1332, 0.18],
+          ],
+        },
+        x2212_980: {
+          name: 'SunnySky X2212 980KV',
+          kv: 980,
+          m: 57,
+          i0: 0.6,
+          imax: 26,
+          rm: 0.092,
+          st: [22, 12],
+          shaft: 'air',
+          ali: true,
+          src: 'https://buddyrc.com/products/sunnsky-x2212',
+          test: [
+            ['apc1047', 100, 11.1, 19.9, 7748, 1100],
+            ['apc1047', 100, 14.8, 29, 9409, 1650],
           ],
         },
         mn2212: {
@@ -191,7 +514,35 @@
     // d：直径、p：ピッチ（インチ）、n：羽根の枚数、m：1枚の重さ g
     prop: {
       name: 'プロペラ',
+      short: 'プロペラ',
       items: {
+        gf3016: {
+          name: 'Gemfan Hurricane 3016-3',
+          d: 76.49 / 25.4,
+          p: 1.6,
+          n: 3,
+          m: 1.18,
+          shaft: 'm2',
+          src: 'https://www.gemfanhobby.com/3016-hurricane-pc-3-blade.html',
+        },
+        p49436: {
+          name: 'T-Motor P49436-3',
+          d: 4.9,
+          p: 4.3,
+          n: 3,
+          m: 3.5,
+          shaft: 'm5',
+          src: 'https://www.getfpv.com/distribution/tiger-motors/propellers/t-motor-pacer-series-p49436-propeller-set-of-4.html',
+        },
+        t5143s: {
+          name: 'T-Motor T5143S-3',
+          d: 5.1,
+          p: 4.3,
+          n: 3,
+          m: 4.1,
+          shaft: 'm5',
+          src: 'https://www.getfpv.com/t-motor-t5143s-propeller-set-of-4.html',
+        },
         t5147: {
           name: 'T-Motor T5147-3',
           d: 5.1,
@@ -228,6 +579,62 @@
           shaft: 'm5',
           src: 'https://racedayquads.com/products/gemfan-flash-7042-bi-blade-7-prop-4-pack-choose-your-color',
         },
+        gf7040: {
+          name: 'Gemfan Flash 7040-3',
+          d: 178.43 / 25.4,
+          p: 4,
+          n: 3,
+          m: 7.9,
+          shaft: 'm5',
+          src: 'https://www.getfpv.com/gemfan-flash-7040-durable-3-blade-propeller-set-of-4-clear.html',
+        },
+        hq7035: {
+          name: 'HQProp 7x3.5x3',
+          d: 7,
+          p: 3.5,
+          n: 3,
+          m: 7.8,
+          shaft: 'm5',
+          src: 'https://www.getfpv.com/hqprop-dp-7x3-5x3-v1s-pc-propeller-set-of-4-smoke-grey.html',
+        },
+        gf8040: {
+          name: 'Gemfan 8040-3',
+          d: 204 / 25.4,
+          p: 4,
+          n: 3,
+          m: 10.5,
+          shaft: 'm5',
+          ali: true,
+          src: 'https://www.racedayquads.com/products/gemfan-cinelifter-8040-tri-blade-8-1-prop-2-pack-black',
+        },
+        hq8045: {
+          name: 'HQProp MacroQuad 8x4.5x3',
+          d: 8,
+          p: 4.5,
+          n: 3,
+          m: 15.5,
+          shaft: 'm5',
+          src: 'https://www.getfpv.com/hqprop-macroquad-8x4-5x3-propeller-ccw-black-glass-fiber-reinforced-nylon.html',
+        },
+        hq1050: {
+          name: 'HQProp MacroQuad 10x5x3',
+          d: 10,
+          p: 5,
+          n: 3,
+          m: 23.3,
+          shaft: 'm5',
+          ali: true,
+          src: 'https://www.getfpv.com/hqprop-macroquad-10x5x3-3-blade-propeller-set-of-4.html',
+        },
+        apc1047: {
+          name: 'APC 10x4.7 SlowFly',
+          d: 10,
+          p: 4.7,
+          n: 2,
+          m: 11.9,
+          shaft: 'air',
+          src: 'https://www.motionrc.com/products/apc-10x4-7-slow-flyer-electric-propeller-black-lpb10047sf',
+        },
         t1045: {
           name: 'T-Motor T1045',
           d: 10,
@@ -242,7 +649,54 @@
     // s：直列の数、mah：容量、c：連続放電の倍率、box：長さ・幅・高さ mm
     battery: {
       name: 'バッテリー',
+      short: '電池',
       items: {
+        gnb4s850: {
+          name: 'GNB 4S 850mAh 80C',
+          s: 4,
+          mah: 850,
+          c: 80,
+          m: 112,
+          box: [58, 33, 31],
+          src: 'https://pyrodrone.com/products/gnb-850mah-4s-14-8v-80c-160c-xt30',
+        },
+        ovo4s1300: {
+          name: 'OVONIC 4S 1300mAh 100C',
+          s: 4,
+          mah: 1300,
+          c: 100,
+          m: 156,
+          box: [73, 34, 29],
+          ali: true,
+          src: 'https://rcdrone.top/products/ovonic-1300mah-4s-battery',
+        },
+        cnhl4s1500: {
+          name: 'CNHL Black 4S 1500mAh 100C',
+          s: 4,
+          mah: 1500,
+          c: 100,
+          m: 183,
+          box: [75, 37, 34],
+          src: 'https://slrcstore.com/product/cnhl-black-series-1500mah-4s-100c-lipo-battery/',
+        },
+        cnhl4s2200: {
+          name: 'CNHL Black 4S 2200mAh 40C',
+          s: 4,
+          mah: 2200,
+          c: 40,
+          m: 183,
+          box: [78, 35, 34],
+          src: 'https://chinahobbyline.com/products/cnhl-black-2200mah-4s-shorty-lipo-battery-xt60',
+        },
+        cnhl4s5000: {
+          name: 'CNHL G+Plus 4S 5000mAh 100C',
+          s: 4,
+          mah: 5000,
+          c: 100,
+          m: 563.5,
+          box: [146, 48, 36],
+          src: 'https://chinahobbyline.com/products/cnhl-g-plus-5000mah-14-8v-4s-100c-lipo-battery-with-xt90-plug',
+        },
         b4s1400: {
           name: 'Tattu R-Line V4 4S 1400mAh 130C',
           s: 4,
@@ -269,6 +723,34 @@
           m: 429.8,
           box: [139, 47, 37],
           src: 'https://www.readymaderc.com/products/details/tattu-5200mah-4s1p-35c-xt60',
+        },
+        cnhl6s1300: {
+          name: 'CNHL Black 6S 1300mAh 100C',
+          s: 6,
+          mah: 1300,
+          c: 100,
+          m: 230,
+          box: [76, 47, 35],
+          ali: true,
+          src: 'https://www.getfpv.com/cnhl-black-series-100c-6s-lipo-battery-1300mah.html',
+        },
+        gnb6s1300: {
+          name: 'GNB 6S 1300mAh 120C',
+          s: 6,
+          mah: 1300,
+          c: 120,
+          m: 226,
+          box: [76, 46, 35],
+          src: 'https://pyrodrone.com/products/gaoneng-gnb-1300mah-22-2v-6s-120c-lipo-battery-xt60',
+        },
+        cnhl6s5000: {
+          name: 'CNHL Black 6S 5000mAh 65C',
+          s: 6,
+          mah: 5000,
+          c: 65,
+          m: 790,
+          box: [146, 56, 51],
+          src: 'https://chinahobbyline.com/products/cnhl-black-series-5000mah-22-2v-6s-65c-lipo-battery-with-xt90-plug',
         },
         b6s1300: {
           name: 'Tattu R-Line V3 6S 1300mAh 120C',
@@ -311,16 +793,55 @@
     // a：1モーターあたりの連続電流 A、s：使える電池の直列数、m：4モーター分の重さ g
     esc: {
       name: 'ESC（モーターの駆動回路）',
+      short: 'ESC',
       items: {
+        mini35: {
+          name: 'SpeedyBee F405 Mini用 BLS 35A 4-in-1',
+          q: 'speedybee f405 mini stack',
+          a: 35,
+          s: [3, 6],
+          m: 7.2,
+          hole: 20,
+          src: 'https://oscarliang.com/speedybee-f405-mini-fc-stack',
+        },
+        bl50: {
+          name: 'SpeedyBee BL32 50A 4-in-1',
+          a: 50,
+          s: [3, 6],
+          m: 19.2,
+          hole: 30.5,
+          src: 'https://www.fpvfaster.com.au/products/speedybee-stack-f7-v3-flight-controller-50a-bl32-4in1-heatsink-esc-bluetooth-wifi-30-5x30-5mm',
+        },
+        bls60: {
+          name: 'SpeedyBee BLS 60A 4-in-1',
+          a: 60,
+          s: [3, 6],
+          m: 23.5,
+          hole: 30.5,
+          ali: true,
+          src: 'https://www.flyingtech.co.uk/product/speedybee-f405-v4-bls-flight-controller-stack',
+        },
         bls55: {
           name: 'SpeedyBee BLS 55A 4-in-1',
+          hole: 30.5,
+          ali: true,
           a: 55,
           s: [3, 6],
           m: 23.5,
           src: 'https://oscarliang.com/speedybee-f405-v4/',
         },
+        xr40: {
+          name: 'Hobbywing XRotor 40A × 4',
+          q: 'hobbywing xrotor 40a',
+          a: 40,
+          s: [2, 6],
+          m: 60,
+          arm: true,
+          src: 'https://www.hobbywing.com/en/products/xrotor-40a122',
+        },
         air20: {
           name: 'T-Motor AIR 20A × 4',
+          q: 't-motor air 20a esc',
           a: 20,
           s: [3, 4],
           m: 84,
@@ -332,15 +853,38 @@
     // w：消費電力 W（推定）
     fc: {
       name: 'フライトコントローラー',
+      short: 'フライトコントローラー',
       items: {
+        f405mini: {
+          name: 'SpeedyBee F405 Mini',
+          m: 9.6,
+          w: 2,
+          hole: 20,
+          fw: 'Betaflight',
+          src: 'https://oscarliang.com/speedybee-f405-mini-fc-stack',
+        },
+        f7v3: {
+          name: 'SpeedyBee F7 V3',
+          m: 10.7,
+          w: 2,
+          hole: 30.5,
+          fw: 'Betaflight',
+          src: 'https://www.fpvfaster.com.au/products/speedybee-stack-f7-v3-flight-controller-50a-bl32-4in1-heatsink-esc-bluetooth-wifi-30-5x30-5mm',
+        },
         f405: {
           name: 'SpeedyBee F405 V4',
+          hole: 30.5,
+          fw: 'Betaflight',
+          ali: true,
           m: 10.5,
           w: 2,
           src: 'https://oscarliang.com/speedybee-f405-v4/',
         },
         pix6c: {
           name: 'Holybro Pixhawk 6C ＋ M10 GPS',
+          fw: 'PX4',
+          q: 'holybro pixhawk 6c',
+          ali: true,
           m: 59.3 + 32,
           w: 3,
           gps: true,
@@ -351,9 +895,25 @@
     },
     cam: {
       name: 'カメラ',
+      short: 'カメラ',
       items: {
         none: { name: 'なし', m: 0, w: 0 },
+        ratel2: {
+          name: 'Caddx Ratel 2',
+          m: 5.9,
+          w: 1,
+          analog: true,
+          src: 'https://www.getfpv.com/fpv/cameras/flight-cameras/caddx-ratel-2-micro-starlight-1200tvl-low-latency-fpv-camera.html',
+        },
+        walksnail: {
+          name: 'Walksnail Avatar HD Kit V2',
+          m: 22.6,
+          w: 9,
+          ali: true,
+          src: 'https://uavgarage.com/shop/caddx-walksnail-avatar-hd-kit-v2-dual-antennas-version',
+        },
         phoenix2: {
+          analog: true,
           name: 'RunCam Phoenix 2',
           m: 9,
           w: 1,
@@ -370,8 +930,10 @@
     // proto：電波の方式（同じ方式のプロポとつながる）、out：フライトコントローラーへ送る信号
     rx: {
       name: '受信機',
+      short: '受信機',
       items: {
         rp1: {
+          ali: true,
           name: 'RadioMaster RP1 V2（ExpressLRS）',
           m: 2.2,
           w: 0.5,
@@ -379,7 +941,17 @@
           out: ['CRSF'],
           src: 'https://www.radiomasterrc.com/products/rp1-expresslrs-2-4ghz-nano-receiver',
         },
+        ep1: {
+          name: 'Happymodel EP1（ExpressLRS）',
+          m: 0.41,
+          w: 0.5,
+          proto: 'ELRS24',
+          out: ['CRSF'],
+          ali: true,
+          src: 'https://www.rotorama.com/assets/docs/6b30837393145aff4b100b4cd568604d/46830-1/manual-ep1-tcxo-en.pdf',
+        },
         crossfire: {
+          mhz900: true,
           name: 'TBS Crossfire Nano RX',
           m: 0.5,
           w: 0.5,
@@ -396,6 +968,7 @@
           src: 'https://www.getfpv.com/radios/receivers/frsky-r-xsr-2-4ghz-16ch-accst-micro-receiver-w-s-bus-cppm.html',
         },
         ia6b: {
+          ali: true,
           name: 'FlySky FS-iA6B（AFHDS 2A）',
           m: 14.9,
           w: 0.5,
@@ -416,6 +989,12 @@
   };
   // フレームを選んだときの、組み合わせの出発点
   const SETS = {
+    martian3: ['f1404_3800', 'gf3016', 'gnb4s850', 'mini35', 'f405mini', 'ratel2', 'ep1'],
+    mark4_5: ['xinge_1800', 't5143s', 'cnhl6s1300', 'bls55', 'f405', 'walksnail', 'ep1'],
+    mark4_7: ['eco2807_1300', 'hq7035', 'b6s2200', 'bls60', 'f405', 'walksnail', 'ep1'],
+    mark4_8: ['v2812_925', 'gf8040', 'b6s3300', 'bls60', 'f405', 'walksnail', 'ep1'],
+    mark4_10: ['v3115_640', 'hq1050', 'cnhl6s5000', 'bls60', 'f405', 'walksnail', 'ep1'],
+    s500: ['x2212_980', 't1045', 'cnhl4s5000', 'xr40', 'pix6c', 'none', 'rp1'],
     source5: ['f60_1950', 't5147', 'b6s1300', 'bls55', 'f405', 'o4pro', 'rp1'],
     evoque5: ['f60_1750', 'gf51466', 'b6s1800', 'bls55', 'f405', 'o4pro', 'rp1'],
     chimera7: ['f90_1300', 'hq7043', 'b6s2200', 'bls55', 'f405', 'o4pro', 'rp1'],
@@ -423,9 +1002,28 @@
     x500: ['air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'],
   };
   const KEYS = ['frame', 'motor', 'prop', 'battery', 'esc', 'fc', 'cam', 'rx'];
+  const startSet = (f) => Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] : f]));
   // 組み方のサンプル：選ぶと、部品が全部そろう
   const build = (...ids) => Object.fromEntries(KEYS.map((k, i) => [k, ids[i]]));
   const BUILDS = [
+    {
+      id: 'mini',
+      name: '3インチの小型機',
+      note: '軽くて小さい。4Sの電池と、小さい基板を使う',
+      parts: startSet('martian3'),
+    },
+    {
+      id: 'ali5',
+      name: '定番の5インチ',
+      note: 'AliExpressでそろえやすい、Mark4の組み合わせ',
+      parts: startSet('mark4_5'),
+    },
+    {
+      id: 'ali7',
+      name: '定番の7インチ',
+      note: 'Mark4の7インチで、長く飛ばす',
+      parts: startSet('mark4_7'),
+    },
     {
       id: 'first',
       name: '初めてのFPV',
@@ -447,17 +1045,8 @@
     {
       id: 'long',
       name: '7インチ長距離',
-      note: '大きい2枚羽根と、900MHz帯の受信機を使う',
-      parts: build(
-        'chimera7',
-        'f90_1300',
-        'gf7042',
-        'b6s2200',
-        'bls55',
-        'f405',
-        'o4pro',
-        'crossfire',
-      ),
+      note: '大きい2枚羽根で、電気を節約して飛ぶ',
+      parts: build('chimera7', 'f90_1300', 'gf7042', 'b6s2200', 'bls55', 'f405', 'o4pro', 'ep1'),
     },
     {
       id: 'hover',
@@ -473,8 +1062,7 @@
     },
   ];
   const ESTIMATED =
-    '電池の内部抵抗、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
-  const startSet = (f) => Object.fromEntries(KEYS.map((k, i) => [k, i ? SETS[f][i - 1] : f]));
+    '電池の内部抵抗、一部のモーターの抵抗と無負荷電流、モーターの取り付け穴の間隔、配線・ねじの重さ、電子部品の消費電力、部品の置き場所、X500以外の脚の高さと空気抵抗は、公表値が見つからないため推定です。モーターの配置は正方形とみなします。';
   const fixBuild = (b) => {
     const f = b && Object.hasOwn(PARTS.frame.items, b.frame) ? b.frame : 'source5',
       out = startSet(f);
@@ -488,24 +1076,47 @@
   const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
   const MOTOR = {},
     PROP = {};
-  for (const [id, m] of Object.entries(PARTS.motor.items)) {
-    const full = m.test.filter((r) => r[1] === 100),
-      q = full.filter((r) => r[6]);
-    const kt = q.length ? mean(q.map((r) => r[6] / (r[3] - m.i0))) : 1 / (m.kv * RPM);
-    MOTOR[id] = { kt, R: mean(full.map((r) => (r[2] - kt * r[4] * RPM) / r[3])), i0: m.i0 };
-  }
-  // プロペラ：推力 = kT·ω²、トルク = kQ·ω²
+  const motors = Object.entries(PARTS.motor.items),
+    newton = (r) => (r[5] / 1000) * G;
+  // プロペラの推力 = kT·ω²（回転数が載っている行から）
   for (const [id, p] of Object.entries(PARTS.prop.items)) {
-    const kT = [],
-      kQ = [];
-    for (const [mid, m] of Object.entries(PARTS.motor.items))
+    const rows = motors.flatMap(([, m]) => m.test.filter((r) => r[0] === id && r[4]));
+    PROP[id] = {
+      kT: mean(rows.map((r) => newton(r) / (r[4] * RPM) ** 2)),
+      D: p.d * IN,
+      pitch: p.p * IN,
+    };
+  }
+  // 行の回転速度。回転数の公表がなければ、推力とプロペラの kT から求める。どちらも無ければ 0
+  const speed = (r) => (r[4] ? r[4] * RPM : PROP[r[0]] ? Math.sqrt(newton(r) / PROP[r[0]].kT) : 0);
+  for (const [id, m] of motors) {
+    const full = m.test.filter((r) => r[1] === 100 && speed(r)),
+      q = full.filter((r) => r[6]);
+    if (!full.length) continue;
+    const kt = q.length ? mean(q.map((r) => r[6] / (r[3] - m.i0))) : 1 / (m.kv * RPM);
+    MOTOR[id] = { kt, R: mean(full.map((r) => (r[2] - kt * speed(r)) / r[3])), i0: m.i0 };
+  }
+  // 回転速度を求められないモーターの R は、巻線の抵抗に、両方が分かるモーターでの比を掛けて推定する
+  const ratio = mean(
+    motors.filter(([id, m]) => MOTOR[id] && m.rm).map(([id, m]) => MOTOR[id].R / m.rm),
+  );
+  for (const [id, m] of motors)
+    MOTOR[id] ??= { kt: 1 / (m.kv * RPM), R: m.rm * ratio, i0: m.i0, guess: true };
+  // プロペラのトルク = kQ·ω²（全開の行から。無ければ途中の出力の行から）
+  for (const [id, p] of Object.entries(PROP)) {
+    const kQ = [],
+      part = [];
+    for (const [mid, m] of motors)
       for (const r of m.test) {
-        if (r[0] !== id) continue;
-        const w2 = (r[4] * RPM) ** 2;
-        kT.push(((r[5] / 1000) * G) / w2);
-        if (r[1] === 100) kQ.push((MOTOR[mid].kt * (r[3] - m.i0)) / w2);
+        if (r[0] !== id || !r[4]) continue;
+        const { kt, R, i0 } = MOTOR[mid],
+          w = r[4] * RPM;
+        // 途中の出力：電力 V·I = kt·ω·Im + R·Im² から、モーターの電流 Im を求める
+        const im = (Math.sqrt((kt * w) ** 2 + 4 * R * r[2] * r[3]) - kt * w) / (2 * R);
+        if (r[1] === 100) kQ.push((kt * (r[3] - i0)) / (w * w));
+        else part.push((kt * (im - i0)) / (w * w));
       }
-    PROP[id] = { kT: mean(kT), kQ: mean(kQ), D: p.d * IN, pitch: p.p * IN };
+    p.kQ = mean(kQ.length ? kQ : part);
   }
 
   // 電池：1セルの電圧（残量→V）と内部抵抗。
@@ -540,18 +1151,34 @@
     return { A: (4 * Vm * I + ph.aux) / V, V, duty: Vm / V };
   }
 
+  const holeOf = (m) => (m.st[0] < 20 ? 9 : m.st[1] > 10 && m.shaft === 'm5' ? 19 : 16);
+
   // ---- 組み立て ----
   function assemble(b) {
     const P = Object.fromEntries(KEYS.map((k) => [k, PARTS[k].items[b[k]]]));
     const { frame: F, motor: M, prop: R, battery: B, esc: E, fc, cam, rx } = P;
     const err = [],
-      warn = [];
+      warn = [],
+      why = []; // 飛べない理由を一言で
+    const no = (tag, text) => (why.push(tag), err.push(text));
     const L = (F.wb / 2000) * Math.SQRT1_2,
       D = R.d * IN;
-    if (R.d > F.prop) err.push(`${R.d.toFixed(1)}インチのプロペラは、このフレームに入りません。`);
-    if (R.shaft !== M.shaft) err.push('モーターとプロペラの取り付け軸が合いません。');
+    // 取り付け穴の間隔は、固定子の直径ごとの標準
+    if (!F.holes.includes(holeOf(M)))
+      no(
+        '取り付け穴',
+        `モーターの取り付け穴（${holeOf(M)}mm）が、フレームの穴（${F.holes.join('・')}mm）と合いません。`,
+      );
+    if (R.d > F.prop)
+      no('大きさ', `${R.d.toFixed(1)}インチのプロペラは、このフレームに入りません。`);
+    if (R.shaft !== M.shaft) no('取り付け軸', 'モーターとプロペラの取り付け軸が合いません。');
     if (B.s < E.s[0] || B.s > E.s[1])
-      err.push(`このESCは${E.s[0]}〜${E.s[1]}S用です。${B.s}Sの電池はつなげません。`);
+      no('電圧', `このESCは${E.s[0]}〜${E.s[1]}S用です。${B.s}Sの電池はつなげません。`);
+
+    if (E.hole && fc.hole && E.hole !== fc.hole)
+      warn.push(
+        `ESC（${E.hole}mm）とフライトコントローラー（${fc.hole}mm）は、取り付け穴の間隔が違います。変換の台が要ります。`,
+      );
 
     const fpv = F.style === 'fpv',
       mass = (F.m + 4 * M.m + 4 * R.m + B.m + E.m + fc.m + cam.m + rx.m + F.wire) / 1000;
@@ -609,10 +1236,14 @@
     const W = mass * G,
       twr = (4 * Tmax) / W;
     if (twr < 1.5)
-      err.push(`推力が重さの${twr.toFixed(1)}倍しかなく、安全に飛べません（1.5倍以上が必要）。`);
+      no(
+        '推力不足',
+        `推力が重さの${twr.toFixed(1)}倍しかなく、安全に飛べません（1.5倍以上が必要）。`,
+      );
     else if (twr < 2) warn.push('推力の余裕が小さめです。強い風では戻れないことがあります。');
     if (full.I > M.imax * 1.3)
-      err.push(
+      no(
+        '電流が大きすぎる',
         `全開でモーターに${full.I.toFixed(0)}A流れます。公表の最大${M.imax}Aを大きく超えます。`,
       );
     else if (full.I > M.imax * 1.03)
@@ -636,6 +1267,12 @@
     const big = L + D / 2,
       wh = Math.sqrt(W / 4 / ph.kT),
       tau = J / ((ph.kt * ph.kt) / ph.R + 2 * ph.kQ * wh);
+    // 約0.11秒を超えると、試し飛行で姿勢を保てなかった
+    if (tau > 0.1)
+      no(
+        'モーターが小さい',
+        'モーターに対してプロペラが重すぎます。回転をすばやく変えられず、姿勢を保てません。',
+      );
     const craft = {
       name: '組んだ機体',
       note: `${Math.round(mass * 1000)} g。推力は重さの${twr.toFixed(1)}倍`,
@@ -667,11 +1304,40 @@
     return {
       ok: !err.length,
       err,
+      why,
       warn,
       craft,
       parts: P,
       stat: { mass, twr, Tmax, full, hover, minutes, bmax },
     };
+  }
+  // 部品 k を id に替えたとき、ほかの部品もどれか替えないと飛べないなら、替える部品を探す。
+  // 1つ替えて済む組を先に、無ければ2つ替える組を返す。どうしても合わないときは null
+  function fitPart(b, k, id) {
+    if (k === 'frame') return startSet(id);
+    const n = { ...b, [k]: id };
+    if (assemble(n).ok) return n;
+    const F = PARTS.frame.items[b.frame];
+    if (k === 'motor' && !F.holes.includes(holeOf(PARTS.motor.items[id]))) return null;
+    if (k === 'prop' && PARTS.prop.items[id].d > F.prop) return null;
+    const set = startSet(b.frame),
+      // 出発点の部品を先に試す
+      ids = (q) => [...new Set([set[q], ...Object.keys(PARTS[q].items)])],
+      rest = ['prop', 'esc', 'battery', 'motor'].filter((q) => q !== k);
+    const best = (list) => {
+      const ok = list.map((v) => [v, assemble(v)]).filter((v) => v[1].ok);
+      return (ok.find((v) => !v[1].warn.length) || ok[0])?.[0];
+    };
+    for (const q of rest) {
+      const r = best(ids(q).map((v) => ({ ...n, [q]: v })));
+      if (r) return r;
+    }
+    for (const q of rest)
+      for (const t of rest.slice(rest.indexOf(q) + 1)) {
+        const r = best(ids(q).flatMap((v) => ids(t).map((u) => ({ ...n, [q]: v, [t]: u }))));
+        if (r) return r;
+      }
+    return null;
   }
   // 組んだ機体を登録する。飛べない組み合わせのときは、前の機体を残す
   function setBuild(b) {
@@ -685,6 +1351,8 @@
     PART_KEYS: KEYS,
     PART_NOTE: ESTIMATED,
     PART_FIT: { MOTOR, PROP },
+    holeOf,
+    fitPart,
     BUILDS,
     startSet,
     fixBuild,

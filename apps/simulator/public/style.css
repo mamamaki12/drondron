@@ -391,8 +391,44 @@ legend,
   color: var(--ink);
   text-overflow: ellipsis;
 }
+.part label i {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 6px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-style: normal;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.part .need {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 2px 0 4px;
+}
+.part .need.ng {
+  color: #c4310c;
+}
 .part a {
   color: inherit;
+}
+#parts .fixed,
+#parts .fine {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 7px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+#parts .buy td:last-child {
+  white-space: normal;
+  padding-left: 8px;
+}
+#parts ul {
+  padding-left: 1.2em;
 }
 #parts .bad,
 #parts .care {

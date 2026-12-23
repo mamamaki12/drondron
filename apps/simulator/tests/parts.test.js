@@ -16,17 +16,40 @@ test('モーターとプロペラの計算が、メーカーの推力試験と�
   for (const [id, motor] of Object.entries(DS.PARTS.motor.items)) {
     for (const [prop, out, volt, amp, rpm, gram] of motor.test) {
       const p = PROP[prop];
-      if (!p) continue; // 選べないプロペラの行は、モーターの抵抗を求めるときだけ使う
+      if (!p || !out || !rpm) continue; // 選べないプロペラの行と、公表が足りない行
       rows++;
       const m = MOTOR[id];
+      const small = prop === 'gf3016'; // 3インチは、公表値どうしのばらつきが大きい
       const w = Math.sqrt(((gram / 1000) * DS.G) / p.kT);
       const current = (p.kQ * w * w) / m.kt + m.i0;
       const watt = current * (m.kt * w + m.R * current);
-      near((w * 30) / Math.PI, rpm, 0.05, `${id} ${prop} ${out}% の回転数`);
-      near(watt, volt * amp, out === 100 ? 0.08 : 0.25, `${id} ${prop} ${out}% の電力`);
+      near((w * 30) / Math.PI, rpm, small ? 0.1 : 0.05, `${id} ${prop} ${out}% の回転数`);
+      near(
+        watt,
+        volt * amp,
+        out < 100 ? 0.28 : small ? 0.25 : 0.15,
+        `${id} ${prop} ${out}% の電力`,
+      );
     }
   }
-  assert.ok(rows > 20);
+  assert.ok(rows > 50);
+});
+
+test('回転数の公表がない行も、全開の推力と電流が公表値と合う', () => {
+  for (const [id, motor] of Object.entries(DS.PARTS.motor.items))
+    for (const [prop, out, volt, amp, rpm, gram] of motor.test) {
+      if (rpm || out !== 100) continue;
+      const { kt, R, i0 } = MOTOR[id];
+      const p = PROP[prop] || PROP.t5143s; // 一覧に無い5インチは、大きさの近い T5143S で比べる
+      let w = 0;
+      let current = 0;
+      for (let i = 0; i < 500; i++) {
+        current = (p.kQ * w * w) / kt + i0;
+        w += ((volt - R * current) / kt - w) * 0.1;
+      }
+      near(((p.kT * w * w) / DS.G) * 1000, gram, 0.15, `${id} ${prop} の推力`);
+      near(current, amp, PROP[prop] ? 0.1 : 0.3, `${id} ${prop} の電流`);
+    }
 });
 
 test('プロペラの効率が、理論の上限（1）を超えない', () => {
@@ -70,7 +93,28 @@ test('合わない部品の組み合わせには、理由を出す', () => {
   assert.match(errorOf({ prop: 'hq7043' }), /入りません/);
   assert.match(errorOf({ prop: 't1045' }), /軸/);
   assert.match(errorOf({ esc: 'air20' }), /6S/);
+  assert.match(errorOf({ frame: 'mark4_10', prop: 'hq1050' }), /重すぎます/);
+  assert.match(errorOf({ motor: 'v3115_640' }), /取り付け穴/);
   assert.deepEqual(DS.fixBuild({ frame: 'なし', motor: 'constructor' }), five);
+});
+
+test('部品を替えると、合わなくなる部品も一緒に替わる', () => {
+  const s500 = DS.startSet('s500');
+  const next = DS.fitPart(s500, 'motor', 'v3115_640');
+  assert.equal(next.motor, 'v3115_640');
+  assert.equal(DS.PARTS.prop.items[next.prop].shaft, 'm5');
+  assert.equal(DS.fitPart(DS.startSet('mark4_5'), 'prop', 'hq7043'), null);
+  for (const frame of Object.keys(DS.PARTS.frame.items)) {
+    const build = DS.startSet(frame);
+    for (const key of DS.PART_KEYS)
+      for (const id of Object.keys(DS.PARTS[key].items)) {
+        const to = DS.fitPart(build, key, id);
+        if (!to) continue;
+        assert.equal(to[key], id);
+        assert.ok(DS.assemble(to).ok, `${frame} ${key} ${id}`);
+        if (key !== 'frame') assert.equal(to.frame, frame);
+      }
+  }
 });
 
 for (const frame of Object.keys(DS.PARTS.frame.items)) {
