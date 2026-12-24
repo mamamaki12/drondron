@@ -107,10 +107,7 @@ main {
 #go {
   background: #d63d14;
   font-size: 16px;
-  padding: 4px;
   min-height: 60px;
-  width: 100%;
-  max-width: 220px;
 }
 #go,
 #go2 {
