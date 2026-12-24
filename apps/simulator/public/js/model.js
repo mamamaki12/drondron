@@ -1249,7 +1249,7 @@
         r = big < 4 || bs < 30 ? 1.3 : 1.7,
         ly = max(by - bhh / 2 + 9, wall + 9),
         from = E.arm ? 10 : edge - 4,
-        py = E.arm ? mid + 0.75 + r : ey + 1.6 + r;
+        py = E.arm ? mid + 0.6 + r : ey + 1.6 + r;
       load.wire = [lx + r + 1.5, lz + 6, mid + 8]; // 幅の半分・奥行きの半分・下の高さ
       k.part = 'battery';
       k.at(lx, ly, lz + 19, null, () => plug(k));
@@ -1262,7 +1262,7 @@
             [
               // 基板の横の辺の真ん中から出る
               [from, py, (q * 2 - 1) * (r + 0.05)],
-              [edge + 1.5, py + 0.4, (q * 2 - 1) * (r + 0.05)],
+              [edge + 1.5, py + 0.6, (q * 2 - 1) * (r + 0.05)],
               [max(lx - 1, hw + 3), topY - 4, lz + q * 2.6 - 3],
               [lx + 0.6, ly + o - 2, lz - 1],
               [lx, ly + o, lz + 5],
@@ -1356,7 +1356,7 @@
         // 送信機があるときは、その上に載せる
         k.at(
           0,
-          vtx ? mid + 10 : mid + 1,
+          vtx ? mid + 10.5 : mid + 1,
           vtx ? zs + 4 + vtx / 2 : min(zs + 5 + rl / 2, rear - 8 - rl / 2),
           null,
           () => {

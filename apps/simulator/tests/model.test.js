@@ -44,7 +44,7 @@ load('model.js');
 load('build.js');
 
 const { DS, THREE: T } = globalThis;
-const near = 0.3; // 触れているとみなすすき間（mm）
+const near = 0.05; // 触れているとみなすすき間（mm）
 
 // 部品を置くとき（applyMatrix4）の位置を写し取る。形はミリメートル
 let solids;
