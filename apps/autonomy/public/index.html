@@ -51,6 +51,7 @@
             <p id="tip"></p>
           </div>
           <div id="opts">
+            <button class="b s" id="ph-go" style="margin-bottom: 18px; width: 100%"></button>
             <div id="segs" style="display: grid; gap: 15px"></div>
             <details id="dev" style="margin-top: 16px">
               <summary>コントローラーと送信機</summary>
@@ -82,8 +83,9 @@
         </div>
       </div>
       <div id="tr">
-        <button id="bm"></button><button id="bv"></button><button id="bp"></button
-        ><button id="br">やり直す</button><button id="bx">一時停止</button>
+        <span id="ph-s" role="status" hidden></span><button id="bm"></button
+        ><button id="bv"></button><button id="bp"></button><button id="br">やり直す</button
+        ><button id="bx">一時停止</button>
       </div>
       <div id="pip"><span></span></div>
       <div id="btm">
@@ -133,6 +135,7 @@
     <div class="sheet" id="pause" hidden>
       <div role="dialog" aria-label="一時停止中">
         <h2>一時停止中</h2>
+        <!-- @include phone-lost.html -->
         <button class="b" id="p-go">続ける</button
         ><button class="b s" id="p-re">最初からやり直す</button
         ><button class="b s" id="p-pip"></button><button class="b s" id="p-mode"></button
@@ -160,6 +163,8 @@
       </div>
     </div>
 
+    <!-- @include phone.html -->
+
     <div id="err" hidden></div>
     <script
       src="js/three.min.js"
@@ -183,6 +188,9 @@
     <script src="js/program.js"></script>
     <script src="js/editor.js"></script>
     <script src="js/vision.js"></script>
+    <script src="js/qrcode.js"></script>
+    <script src="js/phone.js"></script>
+    <script src="js/phoneui.js"></script>
     <script src="js/flight.js"></script>
     <script src="js/main.js"></script>
   </body>

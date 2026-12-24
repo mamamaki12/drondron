@@ -49,7 +49,7 @@
 
       // ---- プログラム飛行 ----
       let prog = null, // 実行中のプログラム
-        rest = null, // 実行を始めたときのスティックの位置
+        grab = null, // 実行中に、人がスティックを動かしたかを見る
         was = null; // 前に飛んだときの { l, sim }
       const editor = new DS.Editor(set, save, {
         run: () => F.start(F.L, 'run'),
@@ -61,13 +61,11 @@
         },
       });
       const auto = {
+        hand: true,
         again: () => F.start(F.L, 'run'),
         // 実行中にスティックを動かしたら、すぐ手動に代わる（実機の送信機と同じ）
         pre(dt) {
-          const now = input.read(dt);
-          rest = rest || now;
-          if (Object.keys(now).some((k) => Math.abs(now[k] - rest[k]) > 0.2))
-            progEnd('手動の操縦に代わりました');
+          if (grab.moved(dt)) progEnd('手動の操縦に代わりました');
         },
         sticks(dt) {
           F.run.p.aim = prog.vel || F.sim.direct || !prog.tg ? null : prog.tg;
@@ -76,7 +74,7 @@
       };
       function progStart() {
         editor.start();
-        rest = null;
+        grab = new DS.Grab(input);
         prog = new DS.Program(set.code, F.sim);
         if (prog.over) return progEnd();
         F.auto = auto;
@@ -282,6 +280,31 @@
       $('bm').onclick = () =>
         !F.L.prog ? F.nextMode() : prog ? progEnd('プログラムを止めました') : editor.open(true);
 
+      // ---- スマホをコントローラーにする ----
+      // プログラム飛行だけ、真ん中のボタンが違う。飛んでいる間は、押しまちがえて最初に戻らないよう「実行」を出さない
+      const phone = DS.phonePad(F, {
+        now: () => prog && 'プログラムを実行中です。スティックを動かすと、手動に代わります',
+        go() {
+          const { sim } = F;
+          if (!F.L.prog) return null;
+          if (prog) return [['プログラムを止める', { act: 'stop' }]];
+          if (sim.armed && !sim.landed && !sim.contact) return [];
+          return [
+            ['プログラムを実行', { act: 'run' }],
+            [sim.armed ? 'モーター停止' : 'モーター始動', { act: 'arm' }],
+          ];
+        },
+        act(name) {
+          if (!F.L.prog) return;
+          if (name === 'run' && !prog) F.start(F.L, 'run');
+          else if (name === 'stop' && prog) progEnd('プログラムを止めました');
+          else if (name === 'arm' && !prog) {
+            if (!editor.docked) editor.open(false); // 狭い画面では、書く画面が飛行を隠している
+            input.on.button(0);
+          }
+        },
+      });
+
       return {
         run: (l, sim) => new Flight(l, sim),
         list() {
@@ -361,7 +384,7 @@
           $('bm').hidden = !prog && editor.docked;
           $('br').hidden = true;
         },
-        dbg: { vision },
+        dbg: { vision, phone },
       };
     },
   );

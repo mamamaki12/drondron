@@ -1379,3 +1379,77 @@ td {
     transition: none;
   }
 }
+/* スマホをコントローラーにする */
+#phone > div {
+  width: min(680px, 100%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: center;
+}
+#phone h2,
+#ph-b {
+  grid-column: 1 / -1;
+}
+#ph-t:focus {
+  outline: 0;
+}
+#ph-qr {
+  width: min(260px, 38vw, 62vh);
+  aspect-ratio: 1;
+  border-radius: 6px;
+}
+#ph-in,
+#ph-m {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#ph-m.w {
+  font-size: 15px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #14233f;
+  background: #ffc61a;
+}
+#ph-m:empty {
+  display: none;
+}
+#ph-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#ph-s {
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--hud);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#ph-s.w,
+#ph-p {
+  color: #14233f;
+  background: #ffc61a;
+}
+#ph-p {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  #phone > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #ph-qr {
+    justify-self: center;
+  }
+}
+/* スマホで開いているときは、自分がコントローラーになる必要がない */
+@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+  #ph-go {
+    display: none;
+  }
+}

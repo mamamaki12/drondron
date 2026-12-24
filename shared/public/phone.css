@@ -113,7 +113,13 @@ main {
   width: 100%;
   max-width: 220px;
 }
-#go.on {
+#go2 {
+  width: 100%;
+  max-width: 220px;
+  padding: 4px;
+}
+#go.on,
+#go2.on {
   background: #fff;
 }
 .side {

@@ -45,6 +45,18 @@ module.exports = (name, foreign) => {
         assert.ok(all.includes(`id="${id}"`), `${file} の ${id} がない`);
   });
 
+  test('スマホのコントローラーの画面が読み込むファイルと、使う id がそろっている', () => {
+    const phone = readFileSync(find('phone.html'), 'utf8');
+    for (const [, file] of phone.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      assert.ok(!file.startsWith('/'), `${file} は相対パスにする`); // /auto/ の下では、そのアプリの分を開く
+      assert.ok(find(file), `${file} がない`);
+    }
+    const pad = readFileSync(find('js/pad.js'), 'utf8');
+    for (const [, id] of pad.matchAll(/\$\('([\w-]+)'\)/g))
+      assert.ok(phone.includes(`id="${id}"`), id);
+    for (const text of [phone, pad]) assert.doesNotMatch(text, foreign);
+  });
+
   test('もう一方のアプリの言葉が、画面にもスクリプトにも出てこない', () => {
     for (const [file, text] of [['index.html', html], ...code])
       assert.doesNotMatch(text, foreign, file);

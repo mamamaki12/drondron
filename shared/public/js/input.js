@@ -260,6 +260,24 @@
     }
   };
 
+  // 自動の操縦の間に、人がスティックを動かしたかを見る
+  DS.Grab = class {
+    constructor(input) {
+      this.in = input;
+      this.rest = null; // 始めたときの位置。ばねで戻らない送信機は、真ん中とは限らない
+      this.src = null;
+    }
+    moved(dt) {
+      const now = this.in.read(dt),
+        src = this.in.src,
+        idle = Object.values(now).every((v) => !v);
+      // スマホをつないだだけ、切り離しただけで代わらないよう、触れていないものに替わったら覚え直す
+      if (!this.rest || (src !== this.src && idle)) this.rest = now;
+      this.src = src;
+      return Object.keys(now).some((k) => Math.abs(now[k] - this.rest[k]) > 0.2);
+    }
+  };
+
   // 送信機の割り当て。1つずつ動かしてもらい、いちばん動いた軸を覚える
   DS.Assign = class {
     constructor(input, show, done) {
