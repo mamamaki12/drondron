@@ -1396,7 +1396,6 @@
                 tube(
                   [
                     [bc - block / 2 + 1, y + 2, zz],
-                    pass(lip + 7.5, y + 0.5),
                     pass(lip + 3.2, mid + 1.4),
                     land(14, mid + 1.6, 6.5 + side * o * 1.4),
                   ],
