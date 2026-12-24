@@ -110,7 +110,7 @@
         <select id="smp" aria-label="見本を開く"></select>
         <button id="cx">閉じる</button>
       </div>
-      <button id="undo" hidden>見本を開く前のプログラムに戻す</button>
+      <button id="undo" hidden>入れ替える前のプログラムに戻す</button>
       <div id="ed">
         <div id="now" hidden></div>
         <div id="gut" aria-hidden="true"><pre id="nos"></pre></div>
@@ -135,6 +135,30 @@
         </p>
       </details>
     </section>
+
+    <dialog id="how-code" aria-labelledby="how-t">
+      <div id="how-h">
+        <h2 id="how-t"></h2>
+        <button class="b s" id="how-x">閉じる</button>
+      </div>
+      <p id="how-n"></p>
+      <section id="how-py">
+        <h3>モーターで書くと（Python）</h3>
+        <p id="py-how"></p>
+        <pre id="py-code"></pre>
+        <button class="b" id="py-use">このコードを書く画面に入れる</button>
+        <p class="note">
+          命令と同じ動きを、モーターの出力を決める drone.motors
+          で書いたものです（前後の離陸と着陸には、ふつうの命令も使います）。「実行」でそのまま飛びます。ただし位置は直さないので、少し流されます。風があるほど大きくずれます。
+        </p>
+      </section>
+      <h3>アプリの中で動いているコード（JavaScript）</h3>
+      <p class="note">
+        呼ばれる順に並んでいます。名前を押すと、このアプリが実際に動かしているコード（JavaScript）が開きます。コードの中の
+        p は実行中のプログラム、s は機体、l は行番号です。
+      </p>
+      <div id="how-list"></div>
+    </dialog>
 
     <!-- @include garage.html -->
 

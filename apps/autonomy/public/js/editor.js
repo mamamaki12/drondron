@@ -35,19 +35,27 @@
         c.textContent = code;
         s.textContent = note;
         b.append(c, s);
+        b.className = 'ins';
         b.onclick = () => this.insert(code);
-        $('cmds').append(b);
+        const more = document.createElement('button'),
+          row = document.createElement('div');
+        more.className = 'more';
+        more.textContent = '⋮';
+        more.setAttribute('aria-label', `${code} の中身を見る`);
+        more.onclick = () => this.explain(code, note);
+        row.append(b, more);
+        $('cmds').append(row);
       }
+      $('how-x').onclick = () => $('how-code').close();
+      // 矢印キーや Esc が、飛行の操作にならないようにする
+      $('how-code').addEventListener('keydown', (e) => e.stopPropagation());
       $('run').onclick = () => (this.running ? on.stop() : on.run());
       $('cx').onclick = () => this.open(false);
       $('smp').onchange = (e) => {
         const s = DS.PROGRAM_SAMPLES[e.target.value];
         e.target.value = '';
         if (!s) return;
-        // 自分で書いたものが消えないよう、見本を開く前のプログラムを残す
-        if (!DS.PROGRAM_SAMPLES.some((q) => q.src === set.code) && set.code.trim())
-          set.codeBefore = set.code;
-        this.load(s.src);
+        this.replace(s.src);
       };
       $('undo').onclick = () => {
         const s = set.codeBefore;
@@ -73,6 +81,17 @@
       $('hud').inert = v && !w;
       this.on.resize();
       this.scroll();
+    }
+    // 見本などに入れ替える。自分で書いたものが消えないよう、前のプログラムを残す
+    replace(src) {
+      const code = this.set.code;
+      if (
+        code.trim() &&
+        !DS.PROGRAM_SAMPLES.some((q) => q.src === code) &&
+        !DS.PROGRAM_HELP.some(([h]) => DS.motorPython(h) && DS.motorPython(h).code === code)
+      )
+        this.set.codeBefore = code;
+      this.load(src);
     }
     load(s) {
       this.src.value = s;
@@ -165,6 +184,38 @@
         ind = line.match(/^ */)[0];
       s.setSelectionRange(end, end);
       this.type(line.trim() ? '\n' + ind + (/:\s*(#.*)?$/.test(line) ? '    ' : '') + code : code);
+    }
+    // 命令がどう作られているかを、呼ばれる順に並べる
+    explain(code, note) {
+      $('how-t').textContent = code;
+      $('how-n').textContent = note;
+      $('how-list').replaceChildren(
+        ...DS.programCode(code).map((p, i) => {
+          const d = document.createElement('details'),
+            s = document.createElement('summary'),
+            b = document.createElement('b'),
+            t = document.createElement('span'),
+            pre = document.createElement('pre');
+          b.textContent = `${i + 1}. ${p.title}`;
+          t.textContent = p.note;
+          pre.textContent = p.code;
+          s.append(b, t);
+          d.append(s, pre);
+          return d;
+        }),
+      );
+      const py = DS.motorPython(code);
+      $('how-py').hidden = !py;
+      if (py) {
+        $('py-how').textContent = py.how;
+        $('py-code').textContent = py.code;
+        $('py-use').onclick = () => {
+          this.replace(py.code);
+          $('how-code').close();
+        };
+      }
+      $('how-code').showModal();
+      $('how-code').scrollTop = 0;
     }
     status(t, line) {
       $('stat').textContent = t;
