@@ -636,7 +636,8 @@
         th = max(0.55, c * (0.17 - 0.1 * t)) * (0.35 + 0.65 * tip),
         back = R * 0.07 * t * t,
         low = 0.62 * c * sin(a), // 後縁の下がり
-        flat = min(1, (hh / 2 + max(0, r - 19) * 0.6) / low);
+        // 半径19mm（いちばん大きいモーター）までは筒の高さ、その先はなだらかに戻す
+        flat = (1 + (low / (hh / 2 + max(0, r - 19) * 0.16)) ** 4) ** -0.25;
       for (let j = 0; j < m; j++) {
         const q = (j / m) * 2 * PI,
           u = (1 - cos(q)) / 2, // 0 が前縁、1 が後縁
@@ -1413,10 +1414,8 @@
                 [
                   [w0, y + 0.6, zz],
                   [(w0 + w1) / 2, y, zz],
-                  pass(lip + 13, y + 0.4, near / 2),
-                  pass(lip + 7.5, y + 0.5),
+                  pass(lip + 14, y + 0.5, near / 2),
                   pass(lip + 3.2, mid + 1.2),
-                  pass(lip - 1, mid + 1.6),
                   land(edge + 1.8, ey + 2.3, ze),
                   land(edge - 1.6, ey + 2.4, ze),
                 ],
