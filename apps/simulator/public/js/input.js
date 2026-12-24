@@ -11,12 +11,13 @@
   };
   const JP = { thr: 'スロットル', yaw: 'ラダー', pit: 'エレベーター', rol: 'エルロン' },
     DO = { thr: '上昇・下降', yaw: '機首の回転', pit: '前進・後退', rol: '左右の移動' };
-  const KEY = { thr: 'W・S', yaw: 'A・D', pit: '↑・↓', rol: '←・→' };
+  // キーは DJI のシミュレーターと同じ置き方：WASD が左スティック、矢印が右スティック
+  const KEY = { lx: 'A・D', ly: 'W・S', rx: '←・→', ry: '↑・↓' };
   DS.STICKS = MAP;
   DS.FN = { JP, DO, KEY };
   DS.where = (fn, mode, kb) => {
-    if (kb) return `${JP[fn]}（${KEY[fn]}キー）`;
     const k = Object.keys(MAP[mode]).find((k) => MAP[mode][k] === fn);
+    if (kb) return `${JP[fn]}（${KEY[k]}キー）`;
     return `${k[0] === 'l' ? '左' : '右'}スティックの${k[1] === 'x' ? '左右' : '上下'}`;
   };
   const FNK = { T: 'thr', Y: 'yaw', P: 'pit', R: 'rol' }; // {T}=「左スティックの上下」、{t}=「左スティック」
@@ -36,7 +37,7 @@
       this.held = { thr: 0, yaw: 0, pit: 0, rol: 0 };
       this.dir = {};
       this.touch = { lx: 0, ly: 0, rx: 0, ry: 0 };
-      this.org = { lx: 0, ly: 0, rx: 0, ry: 0 };
+      this.span = 0.36; // 真ん中から、いっぱいに倒した所まで（スティックの幅を1とする）
       this.down = { l: null, r: null };
       this.src = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb';
       this.gp = null;
@@ -73,37 +74,25 @@
     }
     release() {
       for (const s of 'lr') {
-        this.org[s + 'x'] = this.org[s + 'y'] = 0;
         this.down[s] = null;
         this.touch[s + 'x'] = this.touch[s + 'y'] = 0;
       }
     }
     bind(el, s) {
       // 画面のスティック
-      const o = { x: 0, y: 0 },
-        mv = (e) => {
-          const r = el.getBoundingClientRect(),
-            R = r.width * 0.36;
-          let x = (e.clientX - o.x) / R,
-            y = -(e.clientY - o.y) / R;
-          this.touch[s + 'x'] = clamp(x, -1, 1);
-          this.touch[s + 'y'] = clamp(y, -1, 1);
-          this.src = 'touch';
-        };
+      const mv = (e) => {
+        const r = el.getBoundingClientRect(),
+          R = r.width * this.span,
+          x = (e.clientX - r.left - r.width / 2) / R,
+          y = -(e.clientY - r.top - r.height / 2) / R;
+        this.touch[s + 'x'] = clamp(x, -1, 1);
+        this.touch[s + 'y'] = clamp(y, -1, 1);
+        this.src = 'touch';
+      };
       el.addEventListener('pointerdown', (e) => {
         if (!this.active) return;
         e.preventDefault();
         this.down[s] = e.pointerId;
-        const r = el.getBoundingClientRect(),
-          cx = r.left + r.width / 2,
-          cy = r.top + r.height / 2,
-          dx = e.clientX - cx,
-          dy = e.clientY - cy,
-          k = Math.min(1, (r.width * 0.14) / (Math.hypot(dx, dy) || 1));
-        o.x = cx + dx * k;
-        o.y = cy + dy * k;
-        this.org[s + 'x'] = (dx * k) / r.width;
-        this.org[s + 'y'] = (dy * k) / r.width;
         try {
           el.setPointerCapture(e.pointerId);
         } catch (_) {}
@@ -114,7 +103,6 @@
       });
       const up = (e) => {
         if (this.down[s] === e.pointerId) {
-          this.org[s + 'x'] = this.org[s + 'y'] = 0;
           this.down[s] = null;
           this.touch[s + 'x'] = this.touch[s + 'y'] = 0;
         }
@@ -175,10 +163,10 @@
       const kd = (a, b) => (K.has(a) ? 1 : 0) - (K.has(b) ? 1 : 0),
         full = K.has('ShiftLeft') || K.has('ShiftRight');
       const want = {
-        thr: kd('KeyW', 'KeyS'),
-        yaw: kd('KeyD', 'KeyA'),
-        pit: kd('ArrowUp', 'ArrowDown'),
-        rol: kd('ArrowRight', 'ArrowLeft'),
+        [m.ly]: kd('KeyW', 'KeyS'),
+        [m.lx]: kd('KeyD', 'KeyA'),
+        [m.ry]: kd('ArrowUp', 'ArrowDown'),
+        [m.rx]: kd('ArrowRight', 'ArrowLeft'),
       };
       let any = false;
       // 短く押すと少しだけ、押し続けると大きく倒れる。Shift を足すといっぱいまで倒れる
