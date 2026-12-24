@@ -7,7 +7,7 @@
 - ドローン教習場（`apps/simulator`、https://mamamaki12.github.io/drondron/ ）：操縦の練習。目的は、使う人の操縦がうまくなること。
 - ドローン自律飛行（`apps/autonomy`、https://mamamaki12.github.io/drondron/auto/ ）：プログラム飛行と、カメラで物を見つける飛行（YOLOX）。
 
-教習場にプログラム飛行やカメラの画面・ボタン・命令を、自律飛行に教習や採点を出さない（`tests/files.test.js` で確かめる）。
+教習場にプログラム飛行やカメラの画面・ボタン・命令を、自律飛行に教習や採点を出さない（`tests/files.test.js` で確かめる）。例外は、最初の画面にある、もう一方のアプリを開くボタン（`.to`）だけ。
 
 ## 技術構成
 
