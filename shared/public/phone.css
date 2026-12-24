@@ -237,8 +237,18 @@ main {
   main {
     grid-template: 'm m' auto 'l r' minmax(0, 1fr) / 1fr 1fr;
   }
+  /* 文字やボタンの数が変わっても、下のスティックの枠が動かない高さにする */
   #mid {
-    min-height: 100px;
+    height: 116px;
+    flex-flow: row wrap;
+    align-content: center;
+  }
+  #now {
+    width: 100%;
+  }
+  #go,
+  #go2 {
+    flex: 1 1 0;
   }
   .side {
     max-height: 420px;
