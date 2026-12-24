@@ -89,6 +89,7 @@ DS.phonePad = function (F) {
       back = joined && !on;
     $('ph-qr').hidden = !host || on;
     $('ph-in').hidden = !on;
+    $('ph-n').hidden = on;
     $('ph-off').hidden = !joined;
     $('ph-m').textContent = on
       ? ''
@@ -103,7 +104,7 @@ DS.phonePad = function (F) {
     $('ph-s').className = s === 'ok' ? '' : 'w';
     if (s === 'weak') $('ph-s').textContent = 'スマホの電波が弱い';
     else if (!on) $('ph-s').textContent = 'スマホが切れています';
-    else $('ph-s').textContent = `スマホ ${Math.round((host.rtt || 0) / 2)}ms`;
+    else $('ph-s').textContent = `スマホ ${Math.max(1, Math.round((host.rtt || 0) / 2))}ms`;
     $('ph-p').hidden = $('ph-re').hidden = !cut;
     $('ph-re').hidden ||= on;
     $('ph-p').textContent = on

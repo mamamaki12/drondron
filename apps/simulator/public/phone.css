@@ -101,10 +101,14 @@ main {
 #now {
   color: #c9d6ec;
   font-size: 13px;
+  word-break: auto-phrase;
+  text-wrap: balance;
 }
 #go {
   background: #d63d14;
-  font-size: 17px;
+  font-size: 16px;
+  white-space: nowrap;
+  padding: 4px;
   min-height: 60px;
   width: 100%;
   max-width: 220px;
@@ -243,6 +247,12 @@ main {
   .side.split .stick {
     grid-area: 2 / 1 / 3 / 3;
   }
+  /* 横に並べると円に重なるので、円のすぐ上に出す */
+  .stick .w,
+  .stick .e {
+    top: auto;
+    bottom: calc(50% + var(--r));
+  }
 }
 @media (max-height: 300px) {
   button {
@@ -254,5 +264,8 @@ main {
   }
   .turn {
     min-height: 44px;
+  }
+  .stick span {
+    padding: 1px 6px;
   }
 }

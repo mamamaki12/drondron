@@ -595,6 +595,9 @@
 #ph-b {
   grid-column: 1 / -1;
 }
+#ph-t:focus {
+  outline: 0;
+}
 #ph-qr {
   width: min(260px, 38vw, 62vh);
   aspect-ratio: 1;

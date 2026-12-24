@@ -17,6 +17,12 @@
         return null;
       }
     };
+  // 指が外へ出ても、離すまで同じ所で受ける
+  const grab = (el, id) => {
+    try {
+      el.setPointerCapture(id);
+    } catch (e) {}
+  };
   const me = store(sessionStorage, 'pad-me') || P.random(8);
   store(sessionStorage, 'pad-me', me);
 
@@ -74,7 +80,7 @@
       if (id !== null) return;
       e.preventDefault();
       id = e.pointerId;
-      box.setPointerCapture(id);
+      grab(box, id);
       box.classList.add('on');
       // 指を置いた所を真ん中にする
       const r = box.getBoundingClientRect();
@@ -103,7 +109,7 @@
       };
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      b.setPointerCapture(e.pointerId);
+      grab(b, e.pointerId);
       set(e.pointerId);
     });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -179,14 +185,11 @@
     line?.say({ turn: turning ? 'button' : 'stick' });
   });
   const root = document.documentElement;
-  if (root.requestFullscreen) {
-    $('b-full').hidden = false;
-    press($('b-full'), () =>
-      document.fullscreenElement
-        ? document.exitFullscreen()
-        : root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}),
-    );
-  }
+  press($('b-full'), () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}),
+  );
 
   function draw() {
     const { at, paused, armed, down } = pc,
@@ -208,15 +211,21 @@
     $('b-again').hidden = !fly || paused;
     $('b-stop').hidden = !fly || paused;
     $('b-turn').hidden = fly && !paused && armed;
+    $('b-full').hidden = !root.requestFullscreen || (fly && !paused);
   }
 
   // ---- PC へ送る ----
   let sentAt = 0,
-    tickAt = 0;
+    tickAt = 0,
+    soon = 0;
   const clock = () => performance.now();
   function send() {
-    const now = clock();
-    if (!line || document.hidden || now - sentAt < 7) return;
+    const now = clock(),
+      early = 7 - (now - sentAt);
+    clearTimeout(soon);
+    if (!line || document.hidden) return;
+    // 続けて送りすぎない。最後の動きは、間を空けてから必ず送る
+    if (early > 0) return void (soon = setTimeout(send, early));
     sentAt = now;
     const out = { ...axes };
     if (turning) out[yawAxis()] = turn.v;
@@ -243,9 +252,7 @@
     const quiet = now - heard;
     if (quiet > 4000) return link();
     status(
-      quiet > 1000
-        ? 'つながりが弱くなっています'
-        : `つながっています　${Math.max(1, Math.round(rtt / 2))}ms`,
+      quiet > 1000 ? 'つながりが弱くなっています' : `接続中　${Math.max(1, Math.round(rtt / 2))}ms`,
       quiet <= 1000,
     );
   }, 16);

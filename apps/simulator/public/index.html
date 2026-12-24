@@ -50,8 +50,8 @@
             <p id="tip"></p>
           </div>
           <div id="opts">
+            <button class="b s" id="ph-go" style="margin-bottom: 18px; width: 100%"></button>
             <div id="segs" style="display: grid; gap: 15px"></div>
-            <button class="b s" id="ph-go" style="margin-top: 16px; width: 100%"></button>
             <details id="dev" style="margin-top: 16px">
               <summary>コントローラーと送信機</summary>
               <p class="note" id="gpn"></p>
@@ -203,12 +203,14 @@
             つながりました。スマホかこの画面の「飛ばす」で始められます。
           </p>
           <p id="ph-m" role="status"></p>
-          <p class="note">
-            スマホにはコントローラーだけが出て、機体はこの画面で動きます。スマホを、このパソコンと同じWi-Fiにつないでください。
-          </p>
-          <p class="note">
-            相手を見つける最初だけ、無料の中継（PeerJS）とGoogleのサーバーを使います。操作は、つながったスマホからこのパソコンへ直接届きます。
-          </p>
+          <div id="ph-n">
+            <p class="note">
+              スマホにはコントローラーだけが出て、機体はこの画面で動きます。スマホを、このパソコンと同じWi-Fiにつないでください。
+            </p>
+            <p class="note">
+              相手を見つける最初だけ、無料の中継（PeerJS）とGoogleのサーバーを使います。操作は、つながったスマホからこのパソコンへ直接届きます。
+            </p>
+          </div>
         </div>
         <div id="ph-b">
           <button class="b" id="ph-x">閉じる</button
