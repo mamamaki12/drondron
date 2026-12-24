@@ -1249,7 +1249,7 @@
         r = big < 4 || bs < 30 ? 1.3 : 1.7,
         ly = max(by - bhh / 2 + 9, wall + 9),
         from = E.arm ? 10 : edge - 4,
-        py = E.arm ? mid + 0.6 + r : ey + 1.6 + r;
+        py = E.arm ? mid + 0.75 + r : ey + 1.6 + r;
       load.wire = [lx + r + 1.5, lz + 6, mid + 8]; // 幅の半分・奥行きの半分・下の高さ
       k.part = 'battery';
       k.at(lx, ly, lz + 19, null, () => plug(k));
@@ -1351,6 +1351,7 @@
           receiver(k, ids.rx, Rx.name, -floor - t / 2 - pt - 5.1);
         });
       } else {
+        k.part = 'rx';
         const [rw, rl] = RX[ids.rx];
         // 送信機があるときは、その上に載せる
         k.at(
@@ -1391,7 +1392,7 @@
               m.black,
               tube(
                 [
-                  [foot(zz), y - 0.05, zz],
+                  [foot(zz), y, zz],
                   [bc + block / 2 + 3, y, zz],
                   [bc + block / 2 - 1, y + 2, zz],
                 ],
@@ -1421,7 +1422,7 @@
               m.black,
               tube(
                 [
-                  [foot(zz), y - 0.05, zz],
+                  [foot(zz), y, zz],
                   [(w0 + w1) / 2, y, zz],
                   pass(lip + 14, y + 0.5, near / 2),
                   pass(lip + 3.2, mid + 1.2),
