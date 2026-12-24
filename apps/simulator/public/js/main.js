@@ -339,7 +339,7 @@
     $('pause').hidden = true;
     $('tune').hidden = false;
     tuneShow();
-    $('tu-go').focus();
+    $('tu-go').focus({ preventScroll: true });
   };
   const tuneShow = () =>
     DS.MOTORS.forEach((m, k) => {
