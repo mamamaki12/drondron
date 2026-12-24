@@ -86,6 +86,7 @@ npm の workspaces を使ったモノレポです。アプリは `apps/` の下�
 | `apps/simulator/public/js/lessons.js`       | 教習の手順、採点、進めない理由の文                                          |
 | `apps/simulator/public/js/world.js`         | 河川敷の景色とコース                                                        |
 | `apps/simulator/public/js/drones.js`        | 機体の形と音                                                                |
+| `apps/simulator/public/js/model.js`         | 部品で組む機体の3Dの形と質感                                                |
 | `apps/simulator/public/js/input.js`         | タッチ、キーボード、コントローラー                                          |
 | `apps/simulator/public/js/program.js`       | プログラム飛行の命令と実行、見本                                            |
 | `apps/simulator/public/js/editor.js`        | プログラムを書く画面                                                        |

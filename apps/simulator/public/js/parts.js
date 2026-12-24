@@ -1576,6 +1576,11 @@
     }
     return lo;
   }
+  // 組んだ部品の id
+  const partIds = (P) =>
+    Object.fromEntries(
+      KEYS.map((k) => [k, Object.keys(PARTS[k].items).find((id) => PARTS[k].items[id] === P[k])]),
+    );
   const feel = (r) => ({ tilt: tiltTime(r.craft), top: topSpeed(r.craft) });
   // 組んだ機体を登録する。飛べない組み合わせのときは、前の機体を残す
   function setBuild(b) {
@@ -1597,6 +1602,7 @@
     fixBuild,
     assemble,
     feel,
+    partIds,
     setBuild,
     steady,
     draw,

@@ -63,7 +63,7 @@
       N = 2048,
       k = N / 120,
       c = DS.gfx.canvas(N, N, (x) => {
-        x.fillStyle = '#1b3259';
+        x.fillStyle = '#132645';
         x.fillRect(0, 0, N, N);
         for (let i = 0; i <= 120; i++) {
           x.strokeStyle = `rgba(214,230,255,${i % 10 ? (i % 5 ? 0.07 : 0.14) : 0.34})`;
@@ -118,8 +118,8 @@
       };
     box('#33415c', 1, 0, 0, 0, 20, 12, 20);
     box('#ffffff', 5, 0, 5.4, 0, 7, 0.2, 5);
-    box('#dfeaff', 4, -8, 1.5, 3, 0.2, 5, 6);
-    box('#ffe6cf', 3.5, 7, 1.5, -6, 5, 4, 0.2);
+    box('#dfeaff', 6, -8, 1.5, 3, 0.2, 5, 6);
+    box('#ffe6cf', 6, 7, 1.5, -6, 5, 4, 0.2);
     const pm = new T.PMREMGenerator(gl),
       t = pm.fromScene(s, 0.02).texture;
     pm.dispose();
@@ -231,6 +231,10 @@
       l.shadow.normalBias = 0.002;
       l.shadow.radius = 4;
       s.add(l);
+      // 後ろからの光で、黒い部品の輪郭を出す
+      const rim = new T.DirectionalLight('#a9c8ff', 0.8);
+      rim.position.set(-1, 0.45, 0.25);
+      s.add(rim);
       this.cam = new T.PerspectiveCamera(30, 1, 0.02, 12);
     }
     open() {
@@ -387,7 +391,7 @@
       }
       $('g-list').innerHTML =
         html +
-        `<details><summary>性能の数字の見かた</summary>${STATS.map((s) => `<p><b>${s.name}</b>：${s.note}</p>`).join('')}<p>部品の公表値から計算した目安です。最高速度は、風がなく、電池が満充電のときの計算です。棒の黄色い印は、1つ前の組み合わせの値です。</p><p>3Dの大きさは、フレーム、モーター、プロペラ、電池、ガードの公表値に合わせています。形と色、基板やカメラの大きさは目安です。</p></details>`;
+        `<details><summary>性能の数字の見かた</summary>${STATS.map((s) => `<p><b>${s.name}</b>：${s.note}</p>`).join('')}<p>部品の公表値から計算した目安です。最高速度は、風がなく、電池が満充電のときの計算です。棒の黄色い印は、1つ前の組み合わせの値です。</p><p>3Dの大きさは、フレーム、モーター、プロペラ、電池、ガードの公表値に合わせています。形と色、基板やカメラの大きさは目安です。モーターの側面には、型番の数字とKVを入れています。</p></details>`;
     }
     // 今の部品で機体を作り直す。替わった部品は、上から降りてきて付く
     model(changed = []) {
@@ -397,6 +401,7 @@
       g.position.y = c.foot[1] + 0.001;
       this.sc.add(g);
       g.updateMatrixWorld(true);
+      for (const l of g.userData.leds) l.scale.setScalar(0.014);
       this.fall = still ? [] : g.children.filter((o) => changed.includes(o.userData.part));
       for (const o of this.fall) o.userData.y0 = o.position.y;
       this.ft = 0;
