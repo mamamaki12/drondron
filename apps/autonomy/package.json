@@ -1,0 +1,9 @@
+{
+  "name": "@drondron/autonomy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "プログラムとAIのカメラでドローンを飛ばす3Dフライトシミュレーター",
+  "scripts": {
+    "test": "node ../../shared/tests/run.js"
+  }
+}
