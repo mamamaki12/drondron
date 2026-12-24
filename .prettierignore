@@ -2,3 +2,4 @@ dist/
 **/three.min.js
 **/qrcode.js
 apps/autonomy/public/vision/
+release/

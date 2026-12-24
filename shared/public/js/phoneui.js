@@ -166,7 +166,11 @@ DS.phonePad = function (F, app = {}) {
 
   function qr() {
     const q = qrcode(0, 'M'),
-      url = new URL('phone.html', location.href);
+      // デスクトップアプリ（app://）の住所はスマホから開けないので、公開サイトの画面を使う
+      url = new URL(
+        'phone.html',
+        location.protocol === 'app:' ? 'https://mamamaki12.github.io/drondron/' : location.href,
+      );
     url.hash = key;
     url.search = '';
     q.addData(url.href);
