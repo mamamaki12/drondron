@@ -161,6 +161,7 @@
   const VIEWS = { los: '目視', chase: '追従', fpv: '機体カメラ', top: '真上' },
     PIPS = { zoom: '拡大', cam: '機体カメラ', off: 'なし' },
     SUBS = { map: '地図', mot: 'モーター', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
+  const subOf = () => (set.sub === 'mot' && !L.prog ? 'map' : set.sub); // モーターの出力は、プログラム飛行だけ
   const mkSim = (craft, wind, l) => {
     const s = new DS.Sim(craft, {
       wind,
@@ -206,8 +207,8 @@
     trail = [];
   }
   function start(l, asDemo, asProg) {
-    // 弱めたモーターは、同じ自由飛行をやり直す間だけ残す。教習には持ち込まない
-    const eff = st === 'fly' && l === L && l.free ? sim.eff : null;
+    // 弱めたモーターは、プログラム飛行を続ける間だけ残す。ほかの教習には持ち込まない
+    const eff = st === 'fly' && l === L && l.prog ? sim.eff : null;
     L = l;
     if (prog) progEnd('');
     demo = !!asDemo;
@@ -331,10 +332,8 @@
       snd.start();
     }
   };
-  // モーターを1つずつ弱める画面。自由飛行だけで使う
-  const tunable = () => st === 'fly' && !!L.free;
+  // モーターを1つずつ弱める画面。プログラム飛行だけで使う
   const tune = () => {
-    if (!tunable()) return;
     pause(true);
     $('pause').hidden = true;
     $('tune').hidden = false;
@@ -363,9 +362,9 @@
   };
   $('tu-go').onclick = () => pause(false);
   $('mot').onclick = $('p-mot').onclick = tune;
-  // 4つの出力。機体を上から見た並びで出す
+  // 4つの出力。機体を上から見た並びで、プログラム飛行のときだけ出す
   $('mot').innerHTML =
-    '<em>モーターの出力 %</em>' +
+    '<em>モーター %（押すと調整）</em>' +
     DS.MOTORS.map(
       (m) => `<span><small>${m.name}</small><b></b><q></q><i><u></u><s></s></i></span>`,
     ).join('');
@@ -736,7 +735,7 @@
   }
   function pip() {
     // 物を見つける教習の小窓は、いつも機体カメラ。画面全体が機体カメラのときは、的を隠さないよう出さない
-    let m = L.vision ? (view === 'fpv' ? 'off' : 'cam') : lite.matches ? set.sub : set.pip;
+    let m = L.vision ? (view === 'fpv' ? 'off' : 'cam') : lite.matches ? subOf() : set.pip;
     if (st === 'menu' || !PIPS[m] || m === 'off') return null;
     if (view === 'fpv' && m === 'cam') m = 'zoom';
     const el = $('pip');
@@ -1405,19 +1404,11 @@
     $('bx').hidden = st === 'replay';
     $('br').hidden = st === 'replay' || lite.matches;
     $('bp').hidden = !!L.vision || (lite.matches && st !== 'replay');
-    if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[set.sub];
-    $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : set.sub !== 'map');
-    $('mot').hidden = lite.matches && (!!L.vision || set.sub !== 'mot');
-    $('mot').disabled = !tunable();
-    $('mot').setAttribute(
-      'aria-label',
-      tunable() ? 'モーターの出力。押すと調整' : 'モーターの出力',
-    );
-    $('mot').firstElementChild.textContent = tunable()
-      ? 'モーター %（押すと調整）'
-      : 'モーターの出力 %';
-    $('p-mot').hidden = !tunable();
-    $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[set.sub]);
+    if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[subOf()];
+    $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : subOf() !== 'map');
+    $('mot').hidden = !L.prog || (lite.matches && subOf() !== 'mot');
+    $('p-mot').hidden = !L.prog;
+    $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[subOf()]);
     $('p-pip').disabled = !!L.vision;
     $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
     $('p-mode').disabled = !fr || !!L.prog;
@@ -1445,8 +1436,8 @@
     nextPip = () => {
       if (L.vision) return;
       const key = lite.matches ? 'sub' : 'pip',
-        k = Object.keys(lite.matches ? SUBS : PIPS);
-      set[key] = k[(k.indexOf(set[key]) + 1) % k.length];
+        k = Object.keys(lite.matches ? SUBS : PIPS).filter((q) => q !== 'mot' || L.prog);
+      set[key] = k[(k.indexOf(lite.matches ? subOf() : set.pip) + 1) % k.length];
       save();
       labels();
     },

@@ -610,12 +610,6 @@ td {
   text-align: left;
   line-height: 1.2;
 }
-#hud #mot:disabled {
-  cursor: default;
-}
-#hud #mot:disabled:hover {
-  background: var(--hud);
-}
 #mot em {
   grid-column: 1 / -1;
   font-style: normal;
