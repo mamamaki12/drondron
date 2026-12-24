@@ -128,7 +128,7 @@ DS.flight(
         whyK = k;
         whyT = 0;
       } else whyT += dt;
-      const t = w && whyT > 2.5 ? DS.fillHow(w, set.stick, input.src === 'kb') : '';
+      const t = w && whyT > 2.5 ? DS.fillHow(w, set.stick, input.by) : '';
       if ($('fix').textContent !== t) {
         $('fix').textContent = t;
         $('card').classList.toggle('fx', !!t);
@@ -188,7 +188,7 @@ DS.flight(
           : `${o.pts}<small>点</small>`;
       $('rs').innerHTML = o.pass && !demo ? stamp(1, day()) : '';
       $('tips').innerHTML = rv.tips
-        .map((t) => `<li>${esc(DS.fillHow(t, set.stick, input.src === 'kb'))}</li>`)
+        .map((t) => `<li>${esc(DS.fillHow(t, set.stick, input.by))}</li>`)
         .join('');
       $('ded').innerHTML = run.ded.length
         ? run.ded
@@ -469,6 +469,8 @@ DS.flight(
       $('link-tx').focus({ preventScroll: true });
     });
 
+    const phone = DS.phonePad(F); // スマホをコントローラーにする
+
     // ---- 結果とリプレイのボタン ----
     $('r-re').onclick = () => F.start(last.L);
     $('r-ex').onclick = F.menu;
@@ -571,7 +573,7 @@ DS.flight(
         charts();
         F.render();
       },
-      dbg: { replay },
+      dbg: { replay, phone },
     };
   },
 );

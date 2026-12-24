@@ -401,7 +401,7 @@ DS.flight = function (cfg, hooks) {
     const p = run.p;
     if (run.over) return;
     $('say').textContent = p.say;
-    $('how').textContent = DS.fillHow(p.how || '', set.stick, input.src === 'kb' && !auto);
+    $('how').textContent = DS.fillHow(p.how || '', set.stick, auto ? '' : input.by);
     $('card').classList.toggle('alert', !!p.alert);
     if (set.voice && (first || spoken !== p.say))
       try {
@@ -659,7 +659,7 @@ DS.flight = function (cfg, hooks) {
   };
   for (const c of Object.values(CAPS).flat()) c[0] = new Path2D(c[0]);
   // 押しているキーは白く光らせる
-  function keypad(x, side, fx, fy) {
+  function keypad(x, side, fx, fy, g) {
     const m = ss / 2,
       e = 17,
       at = [
@@ -673,7 +673,7 @@ DS.flight = function (cfg, hooks) {
     CAPS[side].forEach(([mark, code], i) => {
       const [kx, ky, wx, wy, word] = at[i],
         on = input.keys.has(code);
-      if (input.src !== 'gp') {
+      if (!/gp|phone/.test(input.src)) {
         x.beginPath();
         x.roundRect(kx - 12, ky - 12, 24, 24, 5);
         x.fillStyle = on ? '#fff' : 'rgba(255,255,255,.14)';
@@ -689,7 +689,9 @@ DS.flight = function (cfg, hooks) {
         x.stroke(mark);
         x.restore();
       }
-      x.fillStyle = '#fff';
+      // 回転がボタンのときは、お手本で押す側の文字を黄色にする
+      const push = g && input.by === 'button' && fx === 'yaw' && i === (g[0] < 0 ? 2 : 3);
+      x.fillStyle = push && Math.abs(g[0]) > 0.1 ? '#ffb800' : '#fff';
       x.font = '700 13px "BIZ UDPGothic",sans-serif';
       x.fillText(word, wx, wy + 1);
     });
@@ -735,7 +737,7 @@ DS.flight = function (cfg, hooks) {
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     // スマホでは、飛んでいる間は文字を消す（どちらへ倒すかは指示と黄色い輪で分かる）
-    if (kb) keypad(x, c.id[1], fx, fy);
+    if (kb) keypad(x, c.id[1], fx, fy, g);
     else if (!lite.matches || (st === 'fly' && !sim.armed)) {
       x.fillText(WORD[fy][0], m, m - R - ss * 0.068);
       x.fillText(WORD[fx][0] === '左回転' ? '左右 回転' : '左右 移動', m, m + R + ss * 0.068);
@@ -1181,7 +1183,7 @@ DS.flight = function (cfg, hooks) {
     const l = sel;
     $('ln').textContent = l.name;
     $('aim').textContent = l.aim;
-    $('tip').textContent = DS.fillHow(l.tip, set.stick, false);
+    $('tip').textContent = DS.fillHow(l.tip, set.stick);
     $('cond').innerHTML = [
       ['飛行モード', DS.MODES[modeOf(l)].long],
       ['風', windOf(l) ? `風速${windOf(l)}m（向きは毎回変わる）` : 'なし'],
