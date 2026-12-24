@@ -1957,8 +1957,9 @@
       k.at(-30 - rw / 2, top + 0.6, 0, null, () => receiver(k, ids.rx, Rx.name));
       const al = Rx.mhz900 ? 90 : 50;
       const back = domeH ? 5 : 0; // カバーの縁より後ろへ出す
-      k.add(m.tpu, rbox(8, 5, 16 + back, 1.4), -pr * 0.5, -top - 2.5, pr + 3 + back / 2);
-      k.at(-pr * 0.5, max(-top - 4 - al, floor + 8), pr + 9 + back, null, () => dipole(k, al));
+      const ax = -pr * (Rx.mhz900 ? 0.46 : 0.5); // 長いアンテナの先が、ガードの輪に触れない位置
+      k.add(m.tpu, rbox(8, 5, 16 + back, 1.4), ax, -top - 2.5, pr + 3 + back / 2);
+      k.at(ax, max(-top - 4 - al, floor + 8), pr + 9 + back, null, () => dipole(k, al));
       for (const s of [-1, 1]) {
         k.part = 'frame';
         k.add(m.led, rbox(6, 3, 3, 0.8), s * 26, 0, pr + 1);
