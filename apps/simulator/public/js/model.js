@@ -1472,7 +1472,8 @@
       // 電池を吊るベルトの位置
       const [bl, bw, bhh] = B.box,
         a = max(bw / 2, f450 ? 0 : 29) + 0.4,
-        belt = 0.26 * min(bl, 110);
+        inner = f450 && !E.arm, // 下の板に、基板を留めるねじがある
+        belt = max(0.26 * min(bl, 110), inner ? 23.2 : 0);
       const deck = (up) => {
         const a0 = pr,
           b = pr * 0.52,
@@ -1737,7 +1738,7 @@
       const by = hang - 0.4 - bhh / 2;
       battery(k, B, ids.battery, by);
       for (const z of [-belt, belt])
-        strapUnder(k, a, by - bhh / 2 - 0.1, hang + (f450 ? pt : 2) + 0.1, z, 16);
+        strapUnder(k, a, by - bhh / 2 - 0.1, hang + (f450 ? pt : 2) + 0.1, z, inner ? 12 : 16);
       // 電源の線
       k.at(26, -4, pr + 16, [0.5, 0, PI / 2], () => plug(k));
       for (const q of [0, 1]) {
@@ -1992,11 +1993,12 @@
         hit = (a) => {
           const x = abs(S + cos(a) * gr),
             z = abs(-S + sin(a) * gr);
+          // 大きい機体は、中央のカバーに当たるところだけ
+          if (!fpv) return !!Co.box && Math.hypot(x, z) < Co.box[0] * 500 + wall + 3;
           return (
-            fpv &&
-            ((x < load.post && z < S + 22) ||
-              (lo + h > load.y && x < load.x && z < load.z) ||
-              (lo + h > load.wire[2] && x < load.wire[0] && z < load.wire[1]))
+            (x < load.post && z < S + 22) ||
+            (lo + h > load.y && x < load.x && z < load.z) ||
+            (lo + h > load.wire[2] && x < load.wire[0] && z < load.wire[1])
           );
         };
       corners.forEach(([sx, sz]) => {
