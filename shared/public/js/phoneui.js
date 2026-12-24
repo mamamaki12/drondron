@@ -1,5 +1,9 @@
-// スマホをコントローラーにする：PC の側。QRコードを出し、届いた操作を input に渡し、つながり具合を画面に出す
-DS.phonePad = function (F) {
+// スマホをコントローラーにする：PC の側。QRコードを出し、届いた操作を input に渡し、つながり具合を画面に出す。
+// app は、アプリだけのボタンと文字（どれも省ける）
+//   now()   … 飛行中に、スマホの真ん中に出す文字
+//   go()    … 飛行中に、スマホの真ん中に出すボタン [文字, 送り返す中身] の並び。空なら出さない
+//   act(名前) … 送り返す中身が { act: 名前 } のボタンが押された
+DS.phonePad = function (F, app = {}) {
   const { $, set, input } = F,
     P = DS.phone,
     KEEP = 'drone-school-phone'; // ページを開き直しても同じスマホが戻れるよう、閉じるまで覚えておく
@@ -58,16 +62,19 @@ DS.phonePad = function (F) {
   // スマホのボタン。ゲームパッドのボタンと同じ番号で受ける
   function say(m) {
     if (m.turn) input.turn = m.turn === 'button';
-    if (!m.fly && !Number.isInteger(m.button)) return;
+    if (!m.fly && !m.act && !Number.isInteger(m.button)) return;
     $('phone').hidden = true;
-    if (document.querySelector('.sheet:not([hidden], #pause, #res)')) return;
-    if (!m.fly) input.on.button(m.button);
+    if (document.querySelector('.sheet:not([hidden], #pause, #res, #tune)')) return;
+    if (m.act) F.st === 'fly' && !F.paused && app.act?.(m.act);
+    else if (!m.fly) input.on.button(m.button);
     else if (F.st === 'menu' && !$('menu').hidden) $('fly').click();
   }
   function state(s) {
     if (s === 'lost' || s === 'none') {
-      // 操縦している途中で切れたら、機体が流れたり減点されたりしないよう止める
-      if (joined && input.src === 'phone' && F.st === 'fly' && !F.auto && !F.run.over) {
+      // 操縦している途中で切れたら、機体が流れたり減点されたりしないよう止める。
+      // 自動の操縦でも、スティックで手動に代われるものは、代われなくなるので止める
+      const mine = !F.auto || F.auto.hand;
+      if (joined && input.src === 'phone' && F.st === 'fly' && mine && !F.run.over) {
         cut = true;
         if (!F.paused) F.pause(true);
       }
@@ -89,6 +96,9 @@ DS.phonePad = function (F) {
       back = joined && !on;
     $('ph-qr').hidden = !host || on;
     $('ph-in').hidden = !on;
+    $('ph-in').textContent =
+      'つながりました。' +
+      (F.st === 'menu' ? `スマホかこの画面の「${$('fly').textContent}」で始められます。` : '');
     $('ph-n').hidden = on;
     $('ph-off').hidden = !joined;
     $('ph-m').textContent = on
@@ -114,21 +124,39 @@ DS.phonePad = function (F) {
         : 'スマホとの接続が切れたので、止めました。スマホの画面を開くと、自動でつなぎ直します。';
   }
 
+  // スマホの真ん中に出すボタン。最初の1つを目立たせる
+  function buttons(at) {
+    const { sim } = F;
+    if (at === 'menu') return [[$('fly').textContent, { fly: 1 }]];
+    if (at === 'result') return [['もう一度飛ばす', { button: 0 }]];
+    if (at !== 'fly') return [];
+    if (F.paused) return [['続ける', { button: 9 }]];
+    const own = app.go?.();
+    if (own) return own;
+    if (F.auto) return [];
+    if (!sim.armed) return [['モーター始動', { button: 0 }]];
+    return sim.landed || sim.contact ? [['モーター停止', { button: 0 }]] : [];
+  }
+
   // PC の状態をスマホに知らせる。変わったときだけ送る
   setInterval(() => {
     if (!F.paused) cut = false;
     if (!host) return;
     draw();
     if (!live()) return;
-    const { sim } = F,
-      at = F.st === 'fly' && F.auto ? 'demo' : F.st === 'menu' && $('menu').hidden ? 'busy' : F.st,
+    const at = F.st === 'menu' && $('menu').hidden ? 'busy' : F.st,
       now = JSON.stringify({
         at,
         axes: DS.STICKS[set.stick],
         paused: F.paused,
-        armed: !!sim?.armed,
-        down: !!sim && (sim.landed || !!sim.contact),
-        name: (F.st === 'menu' ? F.sel : F.L).name,
+        armed: !!F.sim?.armed,
+        now:
+          at === 'busy'
+            ? 'パソコンの画面で操作中です'
+            : at === 'menu'
+              ? F.sel.name
+              : app.now?.() || F.L.name,
+        go: buttons(at),
       });
     if (now !== sent) {
       sent = now;

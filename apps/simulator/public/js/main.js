@@ -469,7 +469,8 @@ DS.flight(
       $('link-tx').focus({ preventScroll: true });
     });
 
-    const phone = DS.phonePad(F); // スマホをコントローラーにする
+    // スマホをコントローラーにする
+    const phone = DS.phonePad(F, { now: () => F.auto && 'お手本：' + F.L.name });
 
     // ---- 結果とリプレイのボタン ----
     $('r-re').onclick = () => F.start(last.L);
