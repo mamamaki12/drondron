@@ -67,8 +67,10 @@
   }
   const M = (c, r = 0.5, o) =>
     new T.MeshPhysicalMaterial(Object.assign({ color: c, roughness: r }, o));
+  let part = ''; // 部品で組む機体で、今作っている形がどの部品か
   const add = (g, geo, m, x = 0, y = 0, z = 0) => {
     const k = new T.Mesh(geo, m);
+    k.userData.part = part;
     k.position.set(x, y, z);
     k.castShadow = true;
     k.receiveShadow = true;
@@ -625,6 +627,7 @@
         guard: Gu,
         leg: Lg,
         cover: Co,
+        rx: Rx,
       } = c.parts,
       isFpv = F.style === 'fpv',
       f450 = F.style === 'f450',
@@ -648,6 +651,7 @@
       const x = sx * c.lx,
         z = sz * c.lz,
         a = Math.atan2(-z, x);
+      part = 'frame';
       const arm = add(
         g,
         F.style === 'x500' ? cyl(armW / 2, armW / 2, L, 16) : box(L, armH, armW),
@@ -663,6 +667,7 @@
       const r = Mo.st[0] / 2000 + 0.003,
         h = Mo.st[1] / 1000 + 0.007,
         y = armH / 2;
+      part = 'motor';
       add(g, cyl(r, r, 0.003, 28), st, x, y + 0.0015, z);
       for (let j = 0; j < 9; j++) {
         const b = (j / 9) * 2 * PI;
@@ -685,8 +690,10 @@
         [-1, 1, -1, 1][i],
       );
       p.position.set(x, y + h + 0.008, z);
+      p.userData.part = 'prop';
       g.add(p);
       props.push(p);
+      part = 'esc';
       if (E.arm)
         add(
           g,
@@ -698,6 +705,7 @@
         ).rotation.y = a;
       if (Gu.od) {
         // ガード：プロペラの高さの輪と、モーターの根元からの支え
+        part = 'guard';
         const gr = Gu.od / 2,
           gm = M(isFpv ? '#1d2126' : '#e9ecee', 0.55, { side: T.DoubleSide }),
           gh = Math.max(Gu.h, 0.004),
@@ -715,6 +723,7 @@
       }
       // 脚
       if (F.style === 'x500' || Lg.skid) return;
+      part = Lg.m ? 'leg' : 'frame';
       const lh = c.foot[1] - armH / 2;
       add(
         g,
@@ -725,6 +734,7 @@
         sz * c.foot[2],
       ).rotation.y = a;
     });
+    part = Lg.m ? 'leg' : 'frame';
     if (F.style === 'x500' || Lg.skid) {
       // 左右に1本ずつの支柱と、前後に長い足
       const h = c.foot[1],
@@ -745,7 +755,9 @@
           ? [0.12, 0.12]
           : [0.144, 0.144],
       gap = isFpv ? 0.026 : 0.028;
-    const deckY = armH / 2 + 0.001;
+    const deckY = armH / 2 + 0.001,
+      board = (q) => ((q.hole || 30.5) < 25 ? 0.028 : 0.037); // 基板の一辺。取り付け穴の間隔に合わせる
+    part = 'frame';
     if (isFpv) {
       add(g, box(pw, 0.002, pl), cf, 0, deckY, 0);
       add(g, box(pw, 0.002, pl), cf, 0, deckY + gap, 0);
@@ -756,7 +768,9 @@
       add(g, box(pw, 0.002, pl), cf, 0, deckY, 0);
       add(g, box(pw, 0.002, pl), cf, 0, -deckY, 0);
     }
-    if (!E.arm) add(g, box(0.036, 0.003, 0.036), pcb, 0, deckY + 0.005, 0.002);
+    part = 'esc';
+    if (!E.arm) add(g, box(board(E), 0.003, board(E)), pcb, 0, deckY + 0.005, 0.002);
+    part = 'fc';
     if (Fc.gps) {
       // Pixhawk 6C の箱と、柱の上の GPS（直径 50mm）
       add(
@@ -771,7 +785,15 @@
         gz = isFpv ? pl / 2 + 0.018 : pl / 2 - 0.02;
       if (!isFpv) add(g, cyl(0.003, 0.003, 0.07, 10), cf, 0, gy - 0.036, gz);
       add(g, cyl(0.025, 0.025, 0.0144, 32), M('#1b1d20', 0.4), 0, gy, gz);
-    } else add(g, box(0.036, 0.003, 0.036), pcb, 0, deckY + (isFpv ? 0.014 : 0.006), 0.002);
+    } else add(g, box(board(Fc), 0.003, board(Fc)), pcb, 0, deckY + (isFpv ? 0.014 : 0.006), 0.002);
+    // 受信機：小さい基板と、後ろに立てたT字のアンテナ（900MHz帯は波長が長いので、長くする）
+    part = 'rx';
+    const al2 = Rx.mhz900 ? 0.09 : 0.05,
+      rz = pl / 2 - 0.004;
+    add(g, box(0.012, 0.003, 0.018), M('#1f6f43', 0.6), 0, deckY + 0.004, rz - 0.008);
+    add(g, cyl(0.001, 0.001, 0.034, 8), blk, 0, deckY + 0.004, rz + 0.016).rotation.x = PI / 2;
+    add(g, cyl(0.0014, 0.0014, al2, 8), blk, 0, deckY + 0.004, rz + 0.033).rotation.z = PI / 2;
+    part = 'battery';
     const [bl, bw, bh] = B.box.map((v) => v / 1000),
       by = isFpv ? deckY + gap + 0.002 + bh / 2 + (Fc.gps ? 0.014 : 0) : -deckY - 0.004 - bh / 2;
     add(
@@ -817,6 +839,7 @@
           by,
           bl * 0.15,
         ).rotation.y = (s * PI) / 2;
+    part = 'cover';
     if (Co.box) {
       // 六角形のカバー
       const [cw, ch] = Co.box;
@@ -830,8 +853,10 @@
       );
     } else if (Co.m)
       add(g, box(pw + 0.004, 0.004, 0.09), M('#ff5a1f', 0.9), 0, deckY + gap + 0.003, 0);
+    part = '';
     if (Ca.m) {
       const cm = new T.Group();
+      cm.userData.part = 'cam';
       cm.position.set(0, deckY + gap / 2 - (isFpv ? 0 : 0.002), -pl / 2 + 0.006);
       cm.rotation.x = c.camTilt * DS.D2R;
       g.add(cm);
@@ -847,6 +872,16 @@
     g.userData = { props, leds, gimbal: null, eye: V(0, 0.02, -pl / 2 - 0.02) };
     return g;
   }
+  // 作り直すとき、前の機体の形・色・絵を捨てる（プロペラの残像の絵は使い回すので残す）
+  DS.dropDrone = (g) => {
+    g.removeFromParent();
+    g.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (!o.material) return;
+      if (o.material.map && !blur.includes(o.material.map)) o.material.map.dispose();
+      o.material.dispose();
+    });
+  };
   DS.buildDrone = (k) => (k === 'custom' ? custom() : k === 'fpv' ? fpv() : camera(k === 'mini'));
   // プロペラの回転と灯火
   DS.animDrone = (g, n, t, dt, armed) => {
