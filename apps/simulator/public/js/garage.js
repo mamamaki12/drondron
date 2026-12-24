@@ -174,6 +174,7 @@
         v.setPointerCapture(e.pointerId);
         this.pan.set(e.pointerId, { x: e.clientX, y: e.clientY });
         this.held = true;
+        this.to = null;
       });
       v.addEventListener('pointermove', (e) => {
         const p = this.pan.get(e.pointerId);
@@ -182,7 +183,7 @@
           was = two && gap();
         if (!two) {
           this.yaw -= (e.clientX - p.x) * 0.009;
-          this.pitch = clamp(this.pitch + (e.clientY - p.y) * 0.007, 0.03, 1.5);
+          this.pitch = clamp(this.pitch + (e.clientY - p.y) * 0.007, -1.5, 1.5);
         }
         p.x = e.clientX;
         p.y = e.clientY;
@@ -205,9 +206,17 @@
         if (!d) return;
         e.preventDefault();
         this.held = true;
+        this.to = null;
         this.yaw += d[0];
-        this.pitch = clamp(this.pitch + d[1], 0.03, 1.5);
+        this.pitch = clamp(this.pitch + d[1], -1.5, 1.5);
       });
+      // ボタンで決まった向きへ。「ななめ」は、選んでいる部品が見える、はじめの向きに戻す
+      $('g-turn').onclick = (e) => {
+        const k = e.target.dataset.turn;
+        if (!k) return;
+        this.held = k !== 'auto';
+        this.to = { top: [0.5, 1.5], side: [Math.PI / 2, 0.03], under: [0.5, -1.5] }[k] || null;
+      };
     }
     scene() {
       const s = (this.sc = new T.Scene());
@@ -235,6 +244,8 @@
       const rim = new T.DirectionalLight('#a9c8ff', 0.8);
       rim.position.set(-1, 0.45, 0.25);
       s.add(rim);
+      // 下から見るときだけ、見ている側から照らす
+      s.add((this.lamp = new T.DirectionalLight('#fff', 0)), this.lamp.target);
       this.cam = new T.PerspectiveCamera(30, 1, 0.02, 12);
     }
     open() {
@@ -248,6 +259,7 @@
       this.pitch = 0.5;
       this.zoom = 1;
       this.held = false;
+      this.to = null;
       this.at = null;
       this.sky = this.gl.toneMappingExposure;
       this.gl.toneMappingExposure = 1;
@@ -436,6 +448,11 @@
       if (!this.held)
         this.pitch += ((box && to.y < c.foot[1] ? 0.06 : 0.5) - this.pitch) * Math.min(1, dt * 5);
       const f = still ? 1 : 1 - Math.exp(-dt * 7);
+      if (this.to) {
+        const d = this.to[0] - this.yaw;
+        this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * f; // 近いほうへ回る
+        this.pitch += (this.to[1] - this.pitch) * f;
+      }
       this.at.p.lerp(to, f);
       this.at.s += (size - this.at.s) * f;
       // 機体が枠に収まる距離。枠の外も描くので、視野角は画面全体の高さに直す
@@ -448,6 +465,9 @@
         this.at.p.z - Math.cos(this.yaw) * cp * d,
       );
       cam.lookAt(this.at.p);
+      this.lamp.position.copy(cam.position);
+      this.lamp.target.position.copy(this.at.p);
+      this.lamp.intensity = 1.6 * clamp(-this.pitch * 1.5, 0, 1);
       cam.fov = (2 * Math.atan((half * H) / r.height) * 180) / Math.PI;
       cam.aspect = W / H;
       cam.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H);
