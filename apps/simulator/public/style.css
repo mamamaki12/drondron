@@ -660,6 +660,11 @@ td {
   color: #c4310c;
   margin-right: 8px;
 }
+#mini,
+#p-mode,
+#p-pip {
+  display: none;
+}
 #map {
   width: min(190px, 34vw);
   border-radius: 8px;
@@ -992,47 +997,105 @@ td {
     height: 82px;
   }
 }
-@media (max-width: 720px) and (orientation: portrait) {
-  #tl {
-    width: auto;
-    left: 12px;
-    right: 12px;
-    top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+/* スマホの飛行画面（main.js の lite と同じ条件）。
+   指示は左上の1枚、小窓は1つ、ボタンは右上にまとめ、機体が映る真ん中と下は空けておく */
+@media (max-height: 500px), (max-width: 720px) and (orientation: portrait) {
+  #hud {
+    --s: min(42vw, 34vh, 180px);
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: start;
   }
-  #tr {
-    left: 12px;
-    right: 12px;
+  #hud[hidden] {
+    display: none;
+  }
+  .stk {
+    width: var(--s);
+    height: var(--s);
+  }
+  #hud #tl {
+    display: contents;
+  }
+  #card {
+    grid-area: 2 / 1 / 3 / 3;
+    display: flex;
+    flex-direction: column;
+    padding: 6px 11px 7px;
+  }
+  #card .t {
+    order: 1;
+    margin-top: 3px;
+  }
+  #hn,
+  #att,
+  #inst,
+  #card:not(.pg) #how,
+  #card.fx #say {
+    display: none;
+  }
+  #mini {
+    display: block;
+  }
+  #say,
+  #fix {
+    font-size: 14px;
+    line-height: 1.4;
+    margin-top: 0;
+  }
+  #how {
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin-top: 1px;
+  }
+  #card .t b {
+    font-size: 13px;
+  }
+  #bar {
+    order: 2;
+    height: 3px;
+    margin-top: 5px;
+  }
+  #msg {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+  #msg p {
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 3px 9px;
+  }
+  #map,
+  #pip {
+    position: relative;
+    grid-area: 3 / 2;
+    justify-self: end;
+    width: 104px;
+    right: auto;
+    top: auto;
+  }
+  #pip span {
+    display: none;
+  }
+  #hud #tr {
+    position: static;
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: end;
     max-width: none;
     flex-wrap: nowrap;
-    justify-content: stretch;
   }
-  #tr button {
-    flex: 1 1 auto;
-    padding: 4px 2px;
+  #hud #tr button {
+    padding: 3px 11px;
     font-size: 13px;
-    line-height: 1.3;
+    line-height: 1.25;
     white-space: nowrap;
   }
   #tr button span {
     display: block;
     font-size: 11px;
   }
-  #say {
-    font-size: 16px;
-  }
-  #how {
-    font-size: 13px;
-  }
-  #map {
-    width: 118px;
-  }
-  #pip {
-    top: auto;
-    width: 132px;
-    right: 12px;
-  }
   #btm {
-    grid-template: 'm m' 'l r'/1fr 1fr;
+    grid-template: 'm m' 'l r' / 1fr 1fr;
     gap: 8px;
   }
   #sl {
@@ -1045,255 +1108,81 @@ td {
   #mid {
     grid-area: m;
   }
-  #inst {
-    gap: 0 11px;
-    padding: 6px 10px;
+  #pause > div {
+    gap: 10px;
   }
-  #inst div {
-    min-width: 0;
-  }
-  #inst dd {
-    font-size: 16px;
-  }
-  #att {
-    display: none;
+  #p-mode,
+  #p-pip {
+    display: block;
   }
 }
 @media (max-height: 500px) {
-  #tl {
-    width: 36vw;
-  }
-  #tr {
-    max-width: 60vw;
-  }
-  #card {
-    padding: 7px 11px 9px;
-  }
-  #say {
-    font-size: 14px;
-    line-height: 1.35;
-  }
-  #how {
-    display: none;
-  }
-  #map {
-    width: 90px;
-  }
-  #pip {
-    width: 128px;
-  }
-  #inst {
-    padding: 4px 8px;
-    gap: 0 8px;
-  }
-  #inst div {
-    min-width: 46px;
-  }
-  #inst dd {
-    font-size: 15px;
-  }
-  #att {
-    display: none;
-  }
-  #hud button {
-    min-height: 40px;
-    font-size: 13px;
-    padding: 4px 10px;
-  }
-}
-/* スマホの横向き。アプリの中では高さが240pxくらいしかないので、地図を指示の右、小窓を右スティックの左に置く */
-@media (max-height: 400px) and (orientation: landscape) {
   #hud {
-    --s: min(46vh, 24vw, 150px);
-  }
-  .stk {
-    width: var(--s);
-    height: var(--s);
-  }
-  #btm {
-    gap: 8px;
-  }
-  #tl {
-    flex-direction: row;
-    gap: 6px;
-    width: auto;
-    left: max(12px, env(safe-area-inset-left));
-    right: calc(max(12px, env(safe-area-inset-right)) + 276px);
+    --s: min(46vh, 24vw, 160px);
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
   #card {
-    flex: 0 1 280px;
-    min-width: 0;
-    padding: 5px 10px 8px;
-  }
-  #card .t {
-    display: block;
-    float: right;
-    margin-left: 8px;
-  }
-  #card .t span {
-    display: none;
-  }
-  #card .t b {
-    font-size: 13px;
-  }
-  #say {
-    font-size: 13px;
-    margin-top: 1px;
-  }
-  #fix {
-    font-size: 13px;
-    line-height: 1.35;
-    margin-top: 1px;
-  }
-  #card.fx #say {
-    display: none;
-  }
-  #bar {
-    height: 5px;
-    margin-top: 6px;
-  }
-  #map {
-    width: 72px;
-    flex: none;
-    align-self: flex-start;
+    grid-area: 1 / 1;
+    max-width: 420px;
   }
   #msg {
-    position: absolute;
-    left: calc(var(--s) + 8px);
-    top: calc(100% + 5px);
-    width: max-content;
-    max-width: calc(100vw - var(--s) * 2 - 160px);
-    z-index: 1;
+    grid-area: 2 / 1;
   }
-  #msg p {
-    font-size: 13px;
-    padding: 3px 9px;
-  }
-  #hud:has(#go[hidden]) #msg {
-    position: fixed;
-    left: calc(max(12px, env(safe-area-inset-left)) + var(--s) + 8px);
-    right: calc(max(12px, env(safe-area-inset-right)) + var(--s) + 8px);
-    top: auto;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px);
-    width: auto;
-    max-width: none;
-    align-items: center;
-  }
-  #tr {
-    max-width: 262px;
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-  #hud #tr button {
-    padding: 3px 7px;
-    font-size: 12px;
-    line-height: 1.25;
-    min-height: 40px;
-    white-space: nowrap;
-  }
-  #tr button span {
-    display: block;
-    font-size: 10px;
-  }
-  #br {
-    display: none;
+  #map,
+  #pip {
+    grid-area: 1 / 2 / 4 / 3;
+    width: 84px;
   }
   #pip {
-    width: min(116px, 18vw);
-    right: calc(max(12px, env(safe-area-inset-right)) + var(--s) + 8px);
+    width: 108px;
   }
-  #pip span {
-    font-size: 11px;
-    left: 5px;
-    bottom: 2px;
+  #hud #tr {
+    grid-area: 1 / 3 / 4 / 4;
   }
-  #inst {
-    flex-wrap: nowrap;
-    gap: 0 7px;
-    padding: 3px 8px;
-  }
-  #inst div {
-    min-width: 36px;
-  }
-  #inst dt {
-    font-size: 11px;
-  }
-  #inst dd {
-    font-size: 14px;
-  }
-  #inst dd small {
-    font-size: 11px;
-  }
-  #mid {
-    gap: 5px;
+  #btm {
+    grid-template: 'l m r' / auto minmax(0, 1fr) auto;
   }
   #go {
-    min-height: 42px !important;
+    min-height: 44px !important;
     font-size: 16px !important;
     padding: 4px 22px !important;
   }
-  #rp {
-    padding: 4px 6px;
-    gap: 6px;
+  #pause > div {
+    grid-template-columns: 1fr 1fr;
+    width: min(560px, 100%);
+    padding: 14px 18px;
+  }
+  #pause h2,
+  #keys {
+    grid-column: 1 / -1;
   }
 }
-@media (max-height: 400px) and (max-width: 580px) and (orientation: landscape) {
+/* アプリの中の横向き（高さ240pxくらい）。指示が2行でも、知らせがスティックに重ならないように詰める */
+@media (max-height: 300px) {
   #hud {
-    --s: min(42vh, 24vw);
+    row-gap: 3px;
   }
-  #say {
-    font-size: 12.5px;
+  #card {
+    padding: 4px 10px 5px;
+  }
+  #say,
+  #fix {
     line-height: 1.3;
   }
-  #map {
-    width: 64px;
-  }
-}
-/* アプリの中の縦向き（320×585くらい） */
-@media (max-height: 660px) and (max-width: 480px) and (orientation: portrait) {
-  #card {
-    padding: 7px 11px 9px;
-  }
   #card .t {
-    display: block;
-    float: right;
-    margin-left: 8px;
+    margin-top: 1px;
   }
-  #card .t span {
-    display: none;
+  #bar {
+    margin-top: 3px;
   }
-  #say {
-    font-size: 15px;
-    line-height: 1.4;
-    margin-top: 0;
+  #msg {
+    grid-column: 1 / -1;
   }
-  #how,
-  #fix {
-    font-size: 12.5px;
-    line-height: 1.4;
+  #msg p {
+    padding-block: 1px;
   }
   #map {
-    width: 98px;
-  }
-  #pip {
-    width: 112px;
-  }
-  #inst {
-    padding: 4px 8px;
-    gap: 0 7px;
-    flex-wrap: nowrap;
-  }
-  #inst dt {
-    font-size: 12px;
-  }
-  #inst dd {
-    font-size: 14px;
-  }
-  #inst dd small {
-    font-size: 11px;
-  }
-  #tl {
-    gap: 6px;
+    width: 72px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
