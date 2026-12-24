@@ -361,12 +361,7 @@
           $('bm').hidden = !prog && editor.docked;
           $('br').hidden = true;
         },
-        dbg: {
-          vision,
-          get prog() {
-            return prog;
-          },
-        },
+        dbg: { vision },
       };
     },
   );
