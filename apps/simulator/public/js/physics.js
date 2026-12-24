@@ -115,6 +115,14 @@
     ACRO: { name: 'アクロ', long: 'アクロ（傾きも高度も手動）' },
   };
 
+  // 4つのモーター。画面とプログラムに出す順番と、計算の中での番号 i
+  DS.MOTORS = [
+    { i: 1, name: '左前' },
+    { i: 0, name: '右前' },
+    { i: 2, name: '左後ろ' },
+    { i: 3, name: '右後ろ' },
+  ];
+
   const rot = (q, x, y, z) => {
     // ベクトルを機体→世界へ
     const [qx, qy, qz, qw] = q;
@@ -179,6 +187,7 @@
       this.speed = 'C';
       this.hoverCenter = true;
       this.hov = Math.sqrt((this.c.mass * G) / (4 * this.c.Tmax));
+      this.eff = [1, 1, 1, 1]; // モーターごとの効き。0.8 なら、命令の80%の推力しか出ない
       this.reset(0, 0, 0);
     }
     gauss() {
@@ -198,6 +207,8 @@
       this.w = [0, 0, 0];
       this.q = qYaw(yaw);
       this.n = [0, 0, 0, 0];
+      this.want = [0, 0, 0, 0]; // 制御が出そうとしている推力（0〜1）
+      this.direct = null; // プログラムが決めた4つの推力（0〜1）。null なら自動の制御が決める
       this.vb = this.c.ph ? this.c.ph.S * this.c.ph.cellV(1) : 0;
       this.peak = { A: 0, V: this.vb, W: 0 };
       this.yawSp = yaw;
@@ -239,6 +250,21 @@
     }
     disarm() {
       this.armed = false;
+    }
+    // 4つの推力を直接決めるのをやめて、今の動きから自動の制御に引き継ぐ
+    release() {
+      if (!this.direct) return;
+      this.direct = null;
+      this.yawSp = this.yaw;
+      this.hold = null;
+      this.altSp = null;
+      this.vsp = [this.v[0], this.v[2]];
+      this.iv = [0, 0];
+      this.iz = 0;
+      this.iw = [0, 0, 0];
+      this.pw = [...this.w];
+      this.landT = this.offT = 0;
+      this.idle = this.landed;
     }
     get yaw() {
       const f = rot(this.q, 0, 0, -1);
@@ -283,6 +309,11 @@
       this.crashed = true;
       this.armed = false;
       this.events.push({ type: 'crash', why });
+    }
+
+    // 各モーターの今の出力。全開の推力を1とする
+    get output() {
+      return this.n.map((n) => n * n);
     }
 
     // 制御：スティック → 欲しい推力と機体の回転加速度
@@ -473,13 +504,21 @@
       const rv = [this.v[0] - W[0], this.v[1] - W[1], this.v[2] - W[2]],
         rs = hyp(rv[0], rv[1], rv[2]);
       let cmd = { T: 0, a: null };
-      if (this.armed) cmd = this.control(st, dt);
+      if (this.armed && !this.direct) cmd = this.control(st, dt);
       // ミキサー：推力と回転 → 4つのモーター
       const sx = [1, -1, -1, 1],
         sz = [-1, -1, 1, 1],
         sy = [-1, 1, -1, 1],
         t = [0, 0, 0, 0];
-      if (this.armed) {
+      if (this.armed && this.direct) {
+        // プログラムが決めた値を、姿勢の制御もミキサーも通さずに使う
+        let sum = 0;
+        for (let i = 0; i < 4; i++) {
+          sum += this.direct[i];
+          t[i] = Math.sqrt(this.direct[i]);
+        }
+        this.landed = this.contact > 1 && sum * c.Tmax < c.mass * G * 0.8;
+      } else if (this.armed) {
         let base = cmd.T / 4;
         const rp = [0, 0, 0, 0],
           y = [0, 0, 0, 0];
@@ -508,6 +547,8 @@
         for (let i = 0; i < 4; i++)
           t[i] = Math.sqrt(clamp(base + rp[i], 0.008 * c.Tmax, c.Tmax) / c.Tmax);
       }
+      this.want = t.map((v) => v * v);
+      for (let i = 0; i < 4; i++) t[i] *= Math.sqrt(this.eff[i]);
       const km = 1 - Math.exp(-dt / c.tau),
         ks = 1 - Math.exp(-dt / 0.35);
       if (!c.ph)
