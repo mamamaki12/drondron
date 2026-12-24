@@ -193,10 +193,12 @@
 
   function draw() {
     const { at, paused, armed, down } = pc,
-      fly = at === 'fly' || at === 'demo';
+      fly = line && (at === 'fly' || at === 'demo');
     let t = '';
     go = null;
-    if (at === 'menu') [t, go] = ['飛ばす', { fly: 1 }];
+    if (!line)
+      t = ''; // つながるまでは、押すものを出さない
+    else if (at === 'menu') [t, go] = ['飛ばす', { fly: 1 }];
     else if (at === 'result') [t, go] = ['もう一度飛ばす', { button: 0 }];
     else if (fly && paused) [t, go] = ['続ける', { button: 9 }];
     else if (at === 'fly' && !armed) [t, go] = ['モーター始動', { button: 0 }];
@@ -313,6 +315,7 @@
     line = null;
     idle = false;
     release();
+    draw();
     if (!/^[0-9a-f]{32}$/.test(key)) return stop('qr');
     status('パソコンとつないでいます…');
     for (let i = 0; i < 60; i++) {
@@ -352,6 +355,7 @@
       };
       line.say({ turn: turning ? 'button' : 'stick' });
       card();
+      draw();
       awake();
       return;
     }
