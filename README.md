@@ -89,37 +89,38 @@ http://localhost:3000/ に教習場、http://localhost:3000/auto/ に自律飛�
 
 npm の workspaces を使ったモノレポです。アプリは `apps/` の下に1つずつ置き、2つのアプリで使うものは `shared/` に1つだけ置きます。公開するときに、`shared/public/` の上に `apps/<名前>/public/` を重ねて、それぞれのアプリを作ります。
 
-| 場所                                       | 内容                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `tools/site.js`                            | 公開するファイルの組み立てと、手元で開くサーバー                                                                          |
-| **共通**                                   |                                                                                                                           |
-| `shared/public/js/flight.js`               | 飛行画面（3D、カメラ、計器、スティック、設定）。アプリだけの機能は、それぞれの `main.js` から渡す                         |
-| `shared/public/js/physics.js`              | 機体の動き、風、電池、自動操縦                                                                                            |
-| `shared/public/js/parts.js`                | 部品の公表値（出典つき）と、機体の諸元の計算                                                                              |
-| `shared/public/js/build.js`                | 部品の説明と、組んだ機体のまとめ                                                                                          |
-| `shared/public/js/garage.js`               | 部品を選ぶ画面（3Dの機体・部品の一覧・性能）                                                                              |
-| `shared/public/js/places.js`               | ゲートと火の見やぐらの場所                                                                                                |
-| `shared/public/js/world.js`                | 河川敷の景色とコース                                                                                                      |
-| `shared/public/js/drones.js`               | 機体の形と音                                                                                                              |
-| `shared/public/js/model.js`                | 部品で組む機体の3Dの形と質感                                                                                              |
-| `shared/public/js/input.js`                | タッチ、キーボード、コントローラー                                                                                        |
-| `shared/public/js/three.min.js`            | 3D表示の部品（three.js r160）                                                                                             |
-| `shared/html/`                             | 2つの `index.html` に差し込む、共通の画面                                                                                 |
-| **ドローン教習場**                         |                                                                                                                           |
-| `apps/simulator/public/js/main.js`         | 教習の一覧、お手本、採点の結果、リプレイ                                                                                  |
-| `apps/simulator/public/js/lessons.js`      | 教習の手順、採点、進めない理由の文                                                                                        |
-| `apps/simulator/public/js/link.js`         | プロポの公表値、配線・設定の正解、バインドと電波切れの動き                                                                |
-| `apps/simulator/public/js/linkui.js`       | プロポと受信機を接続する画面                                                                                              |
-| `apps/simulator/icon/render.html`          | アプリアイコンの元（開くと3Dで描く。大きさを変えた画像は `public/` に置く。自律飛行のアイコンは、地の色を緑に替えたもの） |
-| **ドローン自律飛行**                       |                                                                                                                           |
-| `apps/autonomy/public/js/main.js`          | プログラムの実行、モーターの出力と調整、見つけた物の枠                                                                    |
-| `apps/autonomy/public/js/flights.js`       | 選べる飛び方                                                                                                              |
-| `apps/autonomy/public/js/program.js`       | プログラム飛行の命令と実行、見本                                                                                          |
-| `apps/autonomy/public/js/editor.js`        | プログラムを書く画面                                                                                                      |
-| `apps/autonomy/public/js/targets.js`       | カメラで見つける的（人・車など）の形と置く場所                                                                            |
-| `apps/autonomy/public/js/vision.js`        | 物を見つける計算の受け渡しと、結果を枠に直す処理                                                                          |
-| `apps/autonomy/public/js/vision-worker.js` | 物を見つける計算（別スレッド）                                                                                            |
-| `apps/autonomy/public/vision/`             | 学習済みモデル（YOLOX-Nano）と、動かす部品（ONNX Runtime Web 1.31.1）                                                     |
+| 場所                                       | 内容                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/site.js`                            | 公開するファイルの組み立てと、手元で開くサーバー                                                                                            |
+| **共通**                                   |                                                                                                                                             |
+| `shared/public/js/flight.js`               | 飛行画面（3D、カメラ、計器、スティック、設定）。アプリだけの機能は、それぞれの `main.js` から渡す                                           |
+| `shared/public/js/physics.js`              | 機体の動き、風、電池、自動操縦                                                                                                              |
+| `shared/public/js/parts.js`                | 部品の公表値（出典つき）と、機体の諸元の計算                                                                                                |
+| `shared/public/js/build.js`                | 部品の説明と、組んだ機体のまとめ                                                                                                            |
+| `shared/public/js/garage.js`               | 部品を選ぶ画面（3Dの機体・部品の一覧・性能）                                                                                                |
+| `shared/public/js/places.js`               | ゲートと火の見やぐらの場所                                                                                                                  |
+| `shared/public/js/world.js`                | 河川敷の景色とコース                                                                                                                        |
+| `shared/public/js/drones.js`               | 機体の形と音                                                                                                                                |
+| `shared/public/js/model.js`                | 部品で組む機体の3Dの形と質感                                                                                                                |
+| `shared/public/js/input.js`                | タッチ、キーボード、コントローラー                                                                                                          |
+| `shared/public/js/three.min.js`            | 3D表示の部品（three.js r160）                                                                                                               |
+| `shared/html/`                             | 2つの `index.html` に差し込む、共通の画面                                                                                                   |
+| **ドローン教習場**                         |                                                                                                                                             |
+| `apps/simulator/public/js/main.js`         | 教習の一覧、お手本、採点の結果、リプレイ                                                                                                    |
+| `apps/simulator/public/js/lessons.js`      | 教習の手順、採点、進めない理由の文                                                                                                          |
+| `apps/simulator/public/js/link.js`         | プロポの公表値、配線・設定の正解、バインドと電波切れの動き                                                                                  |
+| `apps/simulator/public/js/linkui.js`       | プロポと受信機を接続する画面                                                                                                                |
+| `apps/simulator/icon/render.html`          | ホーム画面用アイコンの元（開くと3Dで描く。大きさを変えた画像は `public/` に置く。自律飛行のものは、地の色を緑に替えて黄色い枠を足した画像） |
+| `apps/*/public/favicon.svg`                | タブ用アイコンの元。`favicon.png` は、SVG を使えないブラウザ向けの同じ絵                                                                    |
+| **ドローン自律飛行**                       |                                                                                                                                             |
+| `apps/autonomy/public/js/main.js`          | プログラムの実行、モーターの出力と調整、見つけた物の枠                                                                                      |
+| `apps/autonomy/public/js/flights.js`       | 選べる飛び方                                                                                                                                |
+| `apps/autonomy/public/js/program.js`       | プログラム飛行の命令と実行、見本                                                                                                            |
+| `apps/autonomy/public/js/editor.js`        | プログラムを書く画面                                                                                                                        |
+| `apps/autonomy/public/js/targets.js`       | カメラで見つける的（人・車など）の形と置く場所                                                                                              |
+| `apps/autonomy/public/js/vision.js`        | 物を見つける計算の受け渡しと、結果を枠に直す処理                                                                                            |
+| `apps/autonomy/public/js/vision-worker.js` | 物を見つける計算（別スレッド）                                                                                                              |
+| `apps/autonomy/public/vision/`             | 学習済みモデル（YOLOX-Nano）と、動かす部品（ONNX Runtime Web 1.31.1）                                                                       |
 
 テストは、それぞれの `tests/` にあります。
 
