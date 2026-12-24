@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../public/js/physics.js');
-require('../public/js/parts.js');
+require('../../../shared/public/js/physics.js');
+require('../../../shared/public/js/parts.js');
 require('../public/js/link.js');
 
 const { DS } = globalThis;

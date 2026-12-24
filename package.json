@@ -2,17 +2,18 @@
   "name": "drondron",
   "version": "0.0.0",
   "private": true,
-  "description": "ドローン教習場のモノレポ",
+  "description": "ドローン教習場とドローン自律飛行のモノレポ",
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "shared"
   ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "npm run dev -w @drondron/simulator",
-    "start": "npm run start -w @drondron/simulator",
-    "build": "npm run build --workspaces --if-present",
+    "dev": "node tools/site.js dev",
+    "start": "node tools/site.js start",
+    "build": "node tools/site.js build",
     "test": "npm run test --workspaces --if-present",
     "lint": "prettier --check .",
     "format": "prettier --write ."

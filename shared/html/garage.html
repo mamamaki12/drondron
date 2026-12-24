@@ -1,0 +1,25 @@
+<section id="gar" aria-labelledby="g-t" hidden>
+  <div id="g-top">
+    <button id="g-x">戻る</button>
+    <h2 id="g-t" tabindex="-1">機体を組む</h2>
+    <button id="g-undo">元に戻す</button><button class="b" id="g-fly">飛ばす</button>
+  </div>
+  <div
+    id="g-view"
+    tabindex="0"
+    role="img"
+    aria-label="組んでいる機体。ドラッグか矢印キーで回り、2本指かホイールで大きさが変わる"
+  ></div>
+  <div class="turn" id="g-turn" role="group" aria-label="機体を見る向き">
+    <button type="button" data-turn="auto">ななめ</button
+    ><button type="button" data-turn="top">上</button
+    ><button type="button" data-turn="side">横</button
+    ><button type="button" data-turn="under">下</button>
+  </div>
+  <div id="g-msg" role="status"></div>
+  <div id="g-stat" role="group" aria-label="機体の性能"></div>
+  <div id="g-side">
+    <div id="g-tabs" role="group" aria-label="部品の種類"></div>
+    <div id="g-list"></div>
+  </div>
+</section>

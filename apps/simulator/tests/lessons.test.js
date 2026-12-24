@@ -1,5 +1,6 @@
 const test = require('node:test');
-require('../public/js/physics.js');
+require('../../../shared/public/js/physics.js');
+require('../../../shared/public/js/places.js');
 require('../public/js/lessons.js');
 const { flyLesson, check } = require('./fly.js');
 
