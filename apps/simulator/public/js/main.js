@@ -999,15 +999,33 @@
         x.strokeStyle = '#fff';
         x.lineWidth = 1.5;
         x.stroke();
-        x.fillStyle = on ? '#14233f' : '#fff';
-        x.font = '700 15px "BIZ UDPGothic",sans-serif';
-        // 矢印は字の幅の中で片側に寄っているので、見えている形の真ん中を枠の真ん中に合わせる
-        const b = x.measureText(t);
-        x.fillText(
-          t,
-          kx + (b.actualBoundingBoxLeft - b.actualBoundingBoxRight) / 2,
-          ky + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2,
-        );
+        x.fillStyle = x.strokeStyle = on ? '#14233f' : '#fff';
+        if (side === 'r') {
+          // 矢印の字は、書体の中で下に寄っている。枠の真ん中に来るよう、線で描く
+          const ux = [0, 0, -1, 1][i],
+            uy = [-1, 1, 0, 0][i],
+            p = (a, b) => [kx + ux * a - uy * b, ky + uy * a + ux * b];
+          x.beginPath();
+          x.moveTo(...p(-5, 0));
+          x.lineTo(...p(5, 0));
+          x.moveTo(...p(1, -4));
+          x.lineTo(...p(5, 0));
+          x.lineTo(...p(1, 4));
+          x.lineWidth = 2;
+          x.lineCap = x.lineJoin = 'round';
+          x.stroke();
+          x.lineCap = 'butt';
+          x.lineJoin = 'miter';
+        } else {
+          // 文字は、見えている形の真ん中を枠の真ん中に合わせる
+          x.font = '700 15px "BIZ UDPGothic",sans-serif';
+          const b = x.measureText(t);
+          x.fillText(
+            t,
+            kx + (b.actualBoundingBoxLeft - b.actualBoundingBoxRight) / 2,
+            ky + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2,
+          );
+        }
       }
       x.fillStyle = '#fff';
       x.font = '700 13px "BIZ UDPGothic",sans-serif';
