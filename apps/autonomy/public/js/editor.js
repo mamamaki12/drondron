@@ -35,9 +35,20 @@
         c.textContent = code;
         s.textContent = note;
         b.append(c, s);
+        b.className = 'ins';
         b.onclick = () => this.insert(code);
-        $('cmds').append(b);
+        const more = document.createElement('button'),
+          row = document.createElement('div');
+        more.className = 'more';
+        more.textContent = '⋮';
+        more.setAttribute('aria-label', `${code} の中身を見る`);
+        more.onclick = () => this.explain(code, note);
+        row.append(b, more);
+        $('cmds').append(row);
       }
+      $('how-x').onclick = () => $('how-code').close();
+      // 矢印キーや Esc が、飛行の操作にならないようにする
+      $('how-code').addEventListener('keydown', (e) => e.stopPropagation());
       $('run').onclick = () => (this.running ? on.stop() : on.run());
       $('cx').onclick = () => this.open(false);
       $('smp').onchange = (e) => {
@@ -165,6 +176,29 @@
         ind = line.match(/^ */)[0];
       s.setSelectionRange(end, end);
       this.type(line.trim() ? '\n' + ind + (/:\s*(#.*)?$/.test(line) ? '    ' : '') + code : code);
+    }
+    // 命令がどう作られているかを、呼ばれる順に並べる
+    explain(code, note) {
+      $('how-t').textContent = code;
+      $('how-n').textContent = note;
+      $('how-list').replaceChildren(
+        ...DS.programCode(code).map((p, i) => {
+          const d = document.createElement('details'),
+            s = document.createElement('summary'),
+            b = document.createElement('b'),
+            t = document.createElement('span'),
+            pre = document.createElement('pre');
+          b.textContent = `${i + 1}. ${p.title}`;
+          t.textContent = p.note;
+          pre.textContent = p.code;
+          s.append(b, t);
+          d.append(s, pre);
+          d.open = !i;
+          return d;
+        }),
+      );
+      $('how-code').showModal();
+      $('how-code').scrollTop = 0;
     }
     status(t, line) {
       $('stat').textContent = t;

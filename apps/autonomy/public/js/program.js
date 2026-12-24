@@ -1336,6 +1336,125 @@
       '傾きの角度。右が下がると roll、機首が上がると pitch が正。傾く速さは roll_rate・pitch_rate、回る速さは turn_rate（度/秒）、上がる速さは climb（m/秒）',
     ],
   ];
+  // ---- 命令の中身 ----
+  // 表示するコードは、実行している関数そのものを文字にしたもの。書き写しではないので、ずれない
+  const source = (f) => {
+    const lines = String(f).split('\n'),
+      cut = lines.length > 1 ? lines.at(-1).match(/^ */)[0].length : 0;
+    return lines.map((l, i) => (i ? l.slice(cut) : l)).join('\n');
+  };
+  DS.programCode = (help) => {
+    const P = Program.prototype,
+      S = DS.Sim.prototype,
+      names = [...help.matchAll(/drone\.(\w+)/g)].map((m) => m[1]),
+      name = names[0],
+      part = (title, note, f) => ({ title, note, code: typeof f === 'string' ? f : source(f) }),
+      entry = (n = name) => part(`drone.${n}`, '命令を呼ぶと、最初にここが動きます。', DRONE[n].f),
+      helper = (title, f, list) =>
+        part(
+          title,
+          '似た命令をまとめて作る関数です。',
+          `const ${title} = ${source(f).replace(/\n/g, '\n  ')};\n\n${list}`,
+        ),
+      go = () => part('go', '新しい目標（場所と速さ）を決めます。', P.go),
+      arrive = () => part('arrive', '目標に着いて止まるまで、次の行へ進みません。', P.arrive),
+      hold = () => [
+        part('hold', 'velocity や motors で飛んでいたら、止まる目標に切りかえます。', P.hold),
+        part('here', '今の速さから、止まれる場所を目標にします。', P.here),
+      ],
+      sticks = () =>
+        part('sticks', '1秒に500回、今の目標に向かうスティックの位置を求めます。', P.sticks),
+      coach = () =>
+        part(
+          'coach',
+          '自動操縦。目標と今の位置の差から、スティックの倒し方を計算します。',
+          DS.coach,
+        ),
+      control = () =>
+        part('control', '機体の制御。スティックから、必要な推力と回り方を計算します。', S.control),
+      step = () =>
+        part('step', '物理演算。4つのモーターの出力から、機体の動きを計算します。', S.step),
+      fly = () => [sticks(), coach(), control(), step()];
+    if (has(SENSOR, name))
+      return [
+        ...names.map((n) => part(`drone.${n}`, '読んだときに、この式で計算します。', SENSOR[n])),
+        ...(name === 'height'
+          ? [
+              part(
+                'alt',
+                '離陸した場所からの高さです。',
+                Object.getOwnPropertyDescriptor(P, 'alt').get,
+              ),
+            ]
+          : []),
+        step(),
+      ];
+    const chain = {
+      takeoff: () => [
+        entry(),
+        part('takeoff', 'モーターを始動して、真上の目標を決めます。', P.takeoff),
+        arrive(),
+        ...fly(),
+      ],
+      land: () => [
+        entry(),
+        part('land', '目標に着陸の印を付けて、接地したらモーターを止めます。', P.land),
+        ...hold(),
+        ...fly(),
+      ],
+      forward: () => [
+        helper(
+          'move',
+          move,
+          "forward: move('forward', 1, 0),\nback: move('back', -1, 0),\nright: move('right', 0, 1),\nleft: move('left', 0, -1),",
+        ),
+        part('dir', '機首の向きから、前と右が地図のどちらかを求めます。', P.dir),
+        go(),
+        arrive(),
+        ...fly(),
+      ],
+      up: () => [
+        helper('climb', climb, "up: climb('up', 1),\ndown: climb('down', -1),"),
+        go(),
+        arrive(),
+        ...fly(),
+      ],
+      turn_right: () => [
+        helper(
+          'turn',
+          turn,
+          "turn_right: turn('turn_right', 1),\nturn_left: turn('turn_left', -1),",
+        ),
+        part('turn', '目標の向きを少しずつ回し、向き終わるまで待ちます。', P.turn),
+        arrive(),
+        ...fly(),
+      ],
+      goto: () => [entry(), go(), arrive(), ...fly()],
+      speed: () => [
+        entry(),
+        part(
+          'checkSpeed',
+          '使える速さかを確かめます。次の移動からこの速さになります。',
+          P.checkSpeed,
+        ),
+        go(),
+      ],
+      hover: () => [
+        entry(),
+        ...hold(),
+        part('wait', '決めた秒数がたつまで、次の行へ進みません。', P.wait),
+        ...fly(),
+      ],
+      velocity: () => [entry(), ...fly()],
+      motors: () => [
+        entry(),
+        part('motors', '4つの出力を機体に直接渡します。自動の制御は使いません。', P.motors),
+        step(),
+      ],
+    };
+    return has(chain, name) ? chain[name]() : [];
+  };
+
   // group は選ぶときの見出し。1つ目が、はじめて開いたときに入っている
   DS.PROGRAM_SAMPLES = [
     {

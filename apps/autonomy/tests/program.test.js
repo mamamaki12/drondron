@@ -282,3 +282,14 @@ test('ブラウザの機能には、プログラムから触れない', () => {
   ])
     assert.ok(run(src).over.error, src);
 });
+
+test('使える命令のすべてで、中身のコードを出せる', () => {
+  for (const [help] of DS.PROGRAM_HELP) {
+    const parts = DS.programCode(help);
+    assert.ok(parts.length, help);
+    for (const p of parts) assert.ok(p.title && p.note && p.code.length > 10, `${help} ${p.title}`);
+  }
+  const forward = DS.programCode('drone.forward(2)');
+  assert.match(forward[0].code, /const move = [\s\S]*p\.go\(/);
+  assert.match(forward.at(-1).code, /^step\(dt, st\)/);
+});
