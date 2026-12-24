@@ -30,6 +30,12 @@
           <h1>ドローン教習場</h1>
           <p id="lead">景色を準備しています…</p>
         </div>
+        <div class="turn" id="turn" role="group" aria-label="機体を見る向き">
+          <button type="button" data-turn="auto">ななめ</button
+          ><button type="button" data-turn="top">上</button
+          ><button type="button" data-turn="side">横</button
+          ><button type="button" data-turn="under">下</button>
+        </div>
       </div>
       <div id="book">
         <section id="list" aria-label="教習の一覧">
@@ -186,6 +192,26 @@
       </details>
     </section>
 
+    <section id="gar" aria-labelledby="g-t" hidden>
+      <div id="g-top">
+        <button id="g-x">戻る</button>
+        <h2 id="g-t" tabindex="-1">機体を組む</h2>
+        <button id="g-undo">元に戻す</button><button class="b" id="g-fly">飛ばす</button>
+      </div>
+      <div
+        id="g-view"
+        tabindex="0"
+        role="img"
+        aria-label="組んでいる機体。ドラッグか矢印キーで回り、2本指かホイールで大きさが変わる"
+      ></div>
+      <div id="g-msg" role="status"></div>
+      <div id="g-stat" role="group" aria-label="機体の性能"></div>
+      <div id="g-side">
+        <div id="g-tabs" role="group" aria-label="部品の種類"></div>
+        <div id="g-list"></div>
+      </div>
+    </section>
+
     <div class="sheet" id="pause" hidden>
       <div role="dialog" aria-label="一時停止中">
         <h2>一時停止中</h2>
@@ -195,8 +221,8 @@
         ><button class="b s" id="p-snd">音：中</button
         ><button class="b s" id="p-ex">教習の一覧へ戻る</button>
         <div id="keys">
-          <b>W S</b><span>上昇・下降</span><b>A D</b><span>機首の回転</span><b>↑ ↓</b
-          ><span>前進・後退</span><b>← →</b><span>左右の移動</span><b>Shift</b
+          <b>W S</b><span id="k-ly"></span><b>A D</b><span id="k-lx"></span><b>↑ ↓</b
+          ><span id="k-ry"></span><b>← →</b><span id="k-rx"></span><b>Shift</b
           ><span>一緒に押すと、いっぱいに倒す</span><b>Enter</b><span>モーター始動・停止</span
           ><b>C</b><span>視点を変える</span><b>V</b><span>小窓を変える</span><b>[ ]</b
           ><span>カメラの角度</span><b>R</b><span>やり直す</span><b>P</b><span>一時停止・再開</span>
@@ -279,8 +305,10 @@
     <script src="js/world.js"></script>
     <script src="js/targets.js"></script>
     <script src="js/drones.js"></script>
+    <script src="js/model.js"></script>
     <script src="js/input.js"></script>
     <script src="js/build.js"></script>
+    <script src="js/garage.js"></script>
     <script src="js/link.js"></script>
     <script src="js/linkui.js"></script>
     <script src="js/program.js"></script>
