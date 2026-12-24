@@ -160,7 +160,8 @@
     seed = 1;
   const VIEWS = { los: '目視', chase: '追従', fpv: '機体カメラ', top: '真上' },
     PIPS = { zoom: '拡大', cam: '機体カメラ', off: 'なし' },
-    SUBS = { map: '地図', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
+    SUBS = { map: '地図', mot: 'モーター', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
+  const subOf = () => (set.sub === 'mot' && !L.prog ? 'map' : set.sub); // モーターの出力は、プログラム飛行だけ
   const mkSim = (craft, wind, l) => {
     const s = new DS.Sim(craft, {
       wind,
@@ -206,6 +207,8 @@
     trail = [];
   }
   function start(l, asDemo, asProg) {
+    // 弱めたモーターは、プログラム飛行を続ける間だけ残す。ほかの教習には持ち込まない
+    const eff = st === 'fly' && l === L && l.prog ? sim.eff : null;
     L = l;
     if (prog) progEnd('');
     demo = !!asDemo;
@@ -214,6 +217,7 @@
     sim = mkSim(k, windOf(l), l);
     sim.mode = modeOf(l);
     sim.speed = speedOf(l);
+    if (eff) sim.eff = eff;
     show(k);
     run = new DS.Run(l, sim, seed);
     mem = {};
@@ -239,6 +243,7 @@
     if (targets) targets.visible = !!l.vision;
     $('menu').hidden = $('res').hidden = $('pause').hidden = true;
     $('hud').hidden = false;
+    stickSize(); // 隠れている間は大きさを測れない。出してから測らないと、絵が引き伸ばされる
     $('rp').hidden = true;
     $('inst').hidden = false;
     input.active = true;
@@ -276,6 +281,7 @@
       o = p.over || {},
       air = sim.armed && !sim.landed;
     prog = null;
+    sim.release();
     caught = !(air && input.springless);
     sticks = { thr: 0, yaw: 0, pit: 0, rol: 0 };
     run.p.aim = null;
@@ -317,6 +323,7 @@
     if (st !== 'fly' && st !== 'replay') return;
     paused = v;
     $('pause').hidden = !v;
+    $('tune').hidden = true;
     if (v) {
       snd.quiet();
       sndName();
@@ -326,6 +333,65 @@
       snd.start();
     }
   };
+  // モーターを1つずつ弱める画面。プログラム飛行だけで使う
+  const tune = () => {
+    pause(true);
+    $('pause').hidden = true;
+    $('tune').hidden = false;
+    tuneShow();
+    $('tu-go').focus({ preventScroll: true });
+  };
+  const tuneShow = () =>
+    DS.MOTORS.forEach((m, k) => {
+      const v = Math.round(sim.eff[m.i] * 100);
+      $('tu-' + k).value = v;
+      $('tv-' + k).textContent = v ? v + '%' : '停止';
+    });
+  $('tu-m').innerHTML = DS.MOTORS.map(
+    (m, k) =>
+      `<label><span>${m.name}<b id="tv-${k}"></b></span><input type="range" id="tu-${k}" min="0" max="100" step="5" /></label>`,
+  ).join('');
+  $('tu-m').oninput = (e) => {
+    sim.eff[DS.MOTORS[+e.target.id.slice(3)].i] = e.target.value / 100;
+    tuneShow();
+  };
+  // 矢印キーは操縦に使うので、つまみの上では操縦に渡さない
+  $('tu-m').onkeydown = (e) => e.key.startsWith('Arrow') && e.stopPropagation();
+  $('tu-all').onclick = () => {
+    sim.eff.fill(1);
+    tuneShow();
+  };
+  $('tu-go').onclick = () => pause(false);
+  $('mot').onclick = $('p-mot').onclick = tune;
+  // 4つの出力。機体を上から見た並びで、プログラム飛行のときだけ出す
+  $('mot').innerHTML =
+    '<em>モーター %（押すと調整）</em>' +
+    DS.MOTORS.map(
+      (m) => `<span><small>${m.name}</small><b></b><q></q><i><u></u><s></s></i></span>`,
+    ).join('');
+  const motCells = [...$('mot').querySelectorAll('span')].map((e) => ({
+    e,
+    n: e.querySelector('b'),
+    bar: e.querySelector('u'),
+    want: e.querySelector('s'),
+    eff: e.querySelector('q'),
+  }));
+  function motDraw() {
+    if ($('mot').hidden) return;
+    const o = sim.output;
+    DS.MOTORS.forEach((m, k) => {
+      const c = motCells[k],
+        v = Math.round(clamp(o[m.i], 0, 1) * 100),
+        e = Math.round(sim.eff[m.i] * 100),
+        weak = e < 100,
+        eff = weak ? (e ? `弱${e}%` : '停止') : '';
+      if (c.n.textContent !== String(v)) c.n.textContent = v;
+      if (c.eff.textContent !== eff) c.eff.textContent = eff;
+      c.bar.style.width = v + '%';
+      c.want.style.left = clamp(sim.want[m.i], 0, 1) * 100 + '%';
+      c.e.classList.toggle('weak', weak);
+    });
+  }
   const VOL = ['なし', '小', '中', '大'],
     sndName = () => {
       $('p-snd').textContent = '音：' + VOL[set.vol];
@@ -412,7 +478,7 @@
         if (prog.over) progEnd();
       }
       if (prog) {
-        run.p.aim = prog.vel || !prog.tg ? null : prog.tg;
+        run.p.aim = prog.vel || sim.direct || !prog.tg ? null : prog.tg;
         s = sticks = prog.sticks(DT);
       } else if (demo) {
         s = DS.coach(sim, guide, mem, DT);
@@ -670,7 +736,7 @@
   }
   function pip() {
     // 物を見つける教習の小窓は、いつも機体カメラ。画面全体が機体カメラのときは、的を隠さないよう出さない
-    let m = L.vision ? (view === 'fpv' ? 'off' : 'cam') : lite.matches ? set.sub : set.pip;
+    let m = L.vision ? (view === 'fpv' ? 'off' : 'cam') : lite.matches ? subOf() : set.pip;
     if (st === 'menu' || !PIPS[m] || m === 'off') return null;
     if (view === 'fpv' && m === 'cam') m = 'zoom';
     const el = $('pip');
@@ -897,20 +963,25 @@
   let ss = 140;
   // PC では、スティックのまわりにキーと動きを出す（style.css の .stk と同じ条件）
   const KEYPAD = matchMedia('(pointer: fine) and (min-width: 721px) and (min-height: 501px)');
+  // キーの印。書体の字は枠の中で上下左右に寄るので、真ん中が (0, 0) の線で描く
   const CAPS = {
     l: [
-      ['W', 'KeyW'],
-      ['S', 'KeyS'],
-      ['A', 'KeyA'],
-      ['D', 'KeyD'],
+      ['M-6-4.5L-3 4.5 0-3.5 3 4.5 6-4.5', 'KeyW'],
+      [
+        'M3.5-3C2.8-4.3 1.5-5 0-5C-2-5-3.5-4-3.5-2.5C-3.5-.7-1.8-.4 0 0C1.8.4 3.5.7 3.5 2.5C3.5 4 2 5 0 5C-1.5 5-2.8 4.3-3.5 3',
+        'KeyS',
+      ],
+      ['M-4.5 5L0-5 4.5 5M-3 1.7H3', 'KeyA'],
+      ['M-4-5H-1C1.8-5 4-2.8 4 0S1.8 5-1 5H-4Z', 'KeyD'],
     ],
     r: [
-      ['↑', 'ArrowUp'],
-      ['↓', 'ArrowDown'],
-      ['←', 'ArrowLeft'],
-      ['→', 'ArrowRight'],
+      ['M0 5V-5M-4-1L0-5 4-1', 'ArrowUp'],
+      ['M0-5V5M-4 1L0 5 4 1', 'ArrowDown'],
+      ['M5 0H-5M-1-4L-5 0-1 4', 'ArrowLeft'],
+      ['M-5 0H5M1-4L5 0 1 4', 'ArrowRight'],
     ],
   };
+  for (const c of Object.values(CAPS).flat()) c[0] = new Path2D(c[0]);
   // 押しているキーは白く光らせる
   function keypad(x, side, fx, fy) {
     const m = ss / 2,
@@ -923,7 +994,7 @@
       ];
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    CAPS[side].forEach(([t, code], i) => {
+    CAPS[side].forEach(([mark, code], i) => {
       const [kx, ky, wx, wy, word] = at[i],
         on = input.keys.has(code);
       if (input.src !== 'gp') {
@@ -934,9 +1005,13 @@
         x.strokeStyle = '#fff';
         x.lineWidth = 1.5;
         x.stroke();
-        x.fillStyle = on ? '#14233f' : '#fff';
-        x.font = '700 15px "BIZ UDPGothic",sans-serif';
-        x.fillText(t, kx, ky + 1);
+        x.save();
+        x.translate(kx, ky);
+        x.strokeStyle = on ? '#14233f' : '#fff';
+        x.lineWidth = 2;
+        x.lineCap = x.lineJoin = 'round';
+        x.stroke(mark);
+        x.restore();
       }
       x.fillStyle = '#fff';
       x.font = '700 13px "BIZ UDPGothic",sans-serif';
@@ -1327,6 +1402,7 @@
     }
     att();
     mapDraw();
+    motDraw();
   }
   const labels = () => {
     $('bv').innerHTML = '<span>視点：</span>' + VIEWS[view];
@@ -1338,9 +1414,11 @@
     $('bx').hidden = st === 'replay';
     $('br').hidden = st === 'replay' || lite.matches;
     $('bp').hidden = !!L.vision || (lite.matches && st !== 'replay');
-    if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[set.sub];
-    $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : set.sub !== 'map');
-    $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[set.sub]);
+    if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[subOf()];
+    $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : subOf() !== 'map');
+    $('mot').hidden = !L.prog || (lite.matches && subOf() !== 'mot');
+    $('p-mot').hidden = !L.prog;
+    $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[subOf()]);
     $('p-pip').disabled = !!L.vision;
     $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
     $('p-mode').disabled = !fr || !!L.prog;
@@ -1368,8 +1446,8 @@
     nextPip = () => {
       if (L.vision) return;
       const key = lite.matches ? 'sub' : 'pip',
-        k = Object.keys(lite.matches ? SUBS : PIPS);
-      set[key] = k[(k.indexOf(set[key]) + 1) % k.length];
+        k = Object.keys(lite.matches ? SUBS : PIPS).filter((q) => q !== 'mot' || L.prog);
+      set[key] = k[(k.indexOf(lite.matches ? subOf() : set.pip) + 1) % k.length];
       save();
       labels();
     },
@@ -1628,6 +1706,7 @@
     $('rpp').textContent = '一時停止';
     $('res').hidden = true;
     $('hud').hidden = false;
+    stickSize();
     $('rp').hidden = false;
     $('go').hidden = true;
     input.active = true;
