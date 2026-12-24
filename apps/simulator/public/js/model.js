@@ -1364,15 +1364,16 @@
       const near = min(0, (zs - px(zs)) / Math.SQRT2 - 5.8);
       let lip = 60; // 線が中の板に乗るところ
       while (lip > 12 && (lip - near) / Math.SQRT2 > half((lip + near) / Math.SQRT2)) lip -= 0.5;
-      const spot = (x, y, z) => [(x + z) / Math.SQRT2, y, (z - x) / Math.SQRT2];
       arms((i, sx, sz2) => {
-        const side = sx * sz2,
-          lead = (pts, zz) => pts.map(([u, y, w]) => [u, y, side * w + (w === near ? zz : 0)]);
+        const side = sx * sz2;
         const block = E.arm ? min(46, w0 - w1 - 14) : 0,
           bc = (w0 + w1) / 2 - 1;
         for (const o of [-1, 0, 1]) {
           const y = t / 2 + 0.85,
             zz = o * 1.9;
+          // 柱の横を通る点と、基板の上の点（x・z は中心からの距離）
+          const pass = (u, y, w = near) => [u, y, side * w + zz],
+            land = (x, y, z) => [(x + z) / Math.SQRT2, y, (side * (z - x)) / Math.SQRT2];
           k.part = 'motor';
           if (block) {
             k.add(
@@ -1394,14 +1395,9 @@
                 tube(
                   [
                     [bc - block / 2 + 1, y + 2, zz],
-                    ...lead(
-                      [
-                        [lip + 7.5, y + 0.5, near],
-                        [lip + 3.2, mid + 1.4, near],
-                        spot(14, mid + 1.6, 6.5 + side * o * 1.4),
-                      ],
-                      zz,
-                    ),
+                    pass(lip + 7.5, y + 0.5),
+                    pass(lip + 3.2, mid + 1.4),
+                    land(14, mid + 1.6, 6.5 + side * o * 1.4),
                   ],
                   1,
                   6,
@@ -1417,16 +1413,12 @@
                 [
                   [w0, y + 0.6, zz],
                   [(w0 + w1) / 2, y, zz],
-                  ...lead(
-                    [
-                      [lip + 7.5, y + 0.3, near],
-                      [lip + 3.2, mid + 1.2, near],
-                      [lip - 1, mid + 1.6, near],
-                      spot(edge + 1.8, ey + 2.3, ze),
-                      spot(edge - 1.6, ey + 2.4, ze),
-                    ],
-                    zz,
-                  ),
+                  pass(lip + 13, y + 0.4, near / 2),
+                  pass(lip + 7.5, y + 0.5),
+                  pass(lip + 3.2, mid + 1.2),
+                  pass(lip - 1, mid + 1.6),
+                  land(edge + 1.8, ey + 2.3, ze),
+                  land(edge - 1.6, ey + 2.4, ze),
                 ],
                 0.8,
                 6,
