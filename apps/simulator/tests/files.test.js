@@ -16,6 +16,14 @@ test('index.html が読み込むファイルがそろっている', () => {
   }
 });
 
+test('マニフェストのアイコンがそろっている', () => {
+  const { icons } = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  for (const { src, sizes } of icons) {
+    const png = readFileSync(join(root, src));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
+  }
+});
+
 test('物を見つける計算のファイルがそろっている', () => {
   for (const file of [
     'js/vision-worker.js',
