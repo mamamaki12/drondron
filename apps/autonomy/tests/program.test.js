@@ -293,3 +293,15 @@ test('使える命令のすべてで、中身のコードを出せる', () => {
   assert.match(forward[0].code, /const move = [\s\S]*p\.go\(/);
   assert.match(forward.at(-1).code, /^step\(dt, st\)/);
 });
+
+test('命令の動きをモーターだけで書いた Python が、そのまま飛んで着陸する', () => {
+  for (const [help] of DS.PROGRAM_HELP) {
+    const py = DS.motorPython(help);
+    if (!py) continue;
+    const r = fly(py.code);
+    assert.equal(r.over.error, null, help);
+    assert.ok(!r.sim.crashed && r.sim.p[1] < 0.2, help);
+  }
+  const yaw = fly(DS.motorPython('drone.turn_right(90)').code).sim.yaw;
+  near(yaw * (180 / Math.PI), 90, 3, '右回りの角度');
+});

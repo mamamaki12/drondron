@@ -1336,6 +1336,123 @@
       '傾きの角度。右が下がると roll、機首が上がると pitch が正。傾く速さは roll_rate・pitch_rate、回る速さは turn_rate（度/秒）、上がる速さは climb（m/秒）',
     ],
   ];
+  // ---- 命令の動きを、モーターの命令だけで Python に書いたもの ----
+  // どれもそのまま実行できる。アプリの中の命令が、この Python を呼んでいるわけではない
+  const BALANCE = `import time
+
+def clamp(v, lo, hi):
+    return max(lo, min(hi, v))
+
+# 1回分（0.02秒）の計算。4つのモーターは全部回したまま、強さに差を付ける
+def step(height, roll_goal=0, pitch_goal=0, turn_goal=0):
+    global power
+    up = (height - drone.height) - drone.climb
+    power = power + up * 0.3
+    base = power + up * 10              # 4つ全部：上がる・下がる
+
+    roll = (roll_goal - drone.roll) * 0.05 - drone.roll_rate * 0.02
+    pitch = (pitch_goal - drone.pitch) * 0.05 - drone.pitch_rate * 0.02
+    turn = (turn_goal - drone.turn_rate) * 0.1
+
+    drone.motors(
+        base + roll + pitch - turn,     # 左前
+        base - roll + pitch + turn,     # 右前
+        base + roll - pitch + turn,     # 左後ろ
+        base - roll - pitch - turn,     # 右後ろ
+    )
+    time.sleep(0.02)
+`;
+  const motorProgram = (start, body) => `${BALANCE}
+drone.takeoff(${start})
+# 浮いているときの4つの平均を、基準の力にする
+power = sum(drone.output) / 4
+
+${body}
+# 自動の制御に戻して着陸する
+drone.land()
+`;
+  const MOTOR_PY = {
+    takeoff: {
+      how: '4つを同じだけ強くすると上がります。目標の高さに近づいたら弱めて、つり合わせます。',
+      code: `${BALANCE}
+# 0%から始めて、少しずつ強くする
+power = 0
+while drone.height < 0.02:
+    power = power + 1
+    drone.motors(power, power, power, power)
+    time.sleep(0.02)
+
+# 浮いたら、高さ1.5mでつり合わせる
+for i in range(250):
+    step(1.5)
+
+drone.land()
+`,
+    },
+    land: {
+      how: '4つを同じだけ少し弱くすると下がります。接地したら4つを0%にします。',
+      code: motorProgram(
+        1.5,
+        `# 目標の高さを、接地するまで少しずつ下げる
+height = 1.5
+while drone.height > 0.03 and height > -1:
+    height = height - 0.008
+    step(height)
+
+drone.motors(0, 0, 0, 0)
+`,
+      ),
+    },
+    forward: {
+      how: '前へ：後ろの2つを強く、前の2つを弱くして機首を下げます。止まるときは逆にします。後ろへは前を強く、右へは左を強く、左へは右を強くします。',
+      code: motorProgram(
+        2,
+        `goal = drone.y + 3            # 3m前（機首が北を向いているとき）
+before = drone.y
+for i in range(300):
+    speed = (drone.y - before) / 0.02
+    before = drone.y
+    # 遠ければ機首を下げ、速すぎれば起こす
+    pitch = clamp(-(goal - drone.y) * 4 + speed * 6, -10, 10)
+    step(2, pitch_goal=pitch)
+`,
+      ),
+    },
+    up: {
+      how: '上へ：4つを同じだけ強くします。下へは4つを同じだけ弱くします。',
+      code: motorProgram(
+        1.5,
+        `# 高さ2.5mを目標にする（1m上がる）
+for i in range(200):
+    step(2.5)
+`,
+      ),
+    },
+    turn_right: {
+      how: '右回り：右前と左後ろを強く、左前と右後ろを弱くします。左回りは逆です。プロペラの回る向きが斜めどうしで同じなので、差を付けると機体が回ります。4つの合計は同じなので、高さは変わりません。',
+      code: motorProgram(
+        1.5,
+        `goal = (drone.heading + 90) % 360      # 右へ90度
+for i in range(250):
+    # 残りの角度（-180〜180度）
+    rest = (goal - drone.heading + 180) % 360 - 180
+    step(1.5, turn_goal=clamp(rest * 1.5, -60, 60))
+`,
+      ),
+    },
+    hover: {
+      how: '4つをほぼ同じ強さにして、傾いたら下がった側を少し強くします。これを1秒に何回もくり返します。',
+      code: motorProgram(
+        1.5,
+        `# 2秒間、同じ場所の高さで浮く
+for i in range(100):
+    step(1.5)
+`,
+      ),
+    },
+  };
+  DS.motorPython = (help) => MOTOR_PY[(help.match(/drone\.(\w+)/) || [])[1]] || null;
+
   // ---- 命令の中身 ----
   // 表示するコードは、実行している関数そのものを文字にしたもの。書き写しではないので、ずれない
   const source = (f) => {

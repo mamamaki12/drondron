@@ -55,10 +55,7 @@
         const s = DS.PROGRAM_SAMPLES[e.target.value];
         e.target.value = '';
         if (!s) return;
-        // 自分で書いたものが消えないよう、見本を開く前のプログラムを残す
-        if (!DS.PROGRAM_SAMPLES.some((q) => q.src === set.code) && set.code.trim())
-          set.codeBefore = set.code;
-        this.load(s.src);
+        this.replace(s.src);
       };
       $('undo').onclick = () => {
         const s = set.codeBefore;
@@ -84,6 +81,17 @@
       $('hud').inert = v && !w;
       this.on.resize();
       this.scroll();
+    }
+    // 見本などに入れ替える。自分で書いたものが消えないよう、前のプログラムを残す
+    replace(src) {
+      const code = this.set.code;
+      if (
+        code.trim() &&
+        !DS.PROGRAM_SAMPLES.some((q) => q.src === code) &&
+        !DS.PROGRAM_HELP.some(([h]) => DS.motorPython(h) && DS.motorPython(h).code === code)
+      )
+        this.set.codeBefore = code;
+      this.load(src);
     }
     load(s) {
       this.src.value = s;
@@ -193,10 +201,19 @@
           pre.textContent = p.code;
           s.append(b, t);
           d.append(s, pre);
-          d.open = !i;
           return d;
         }),
       );
+      const py = DS.motorPython(code);
+      $('how-py').hidden = !py;
+      if (py) {
+        $('py-how').textContent = py.how;
+        $('py-code').textContent = py.code;
+        $('py-use').onclick = () => {
+          this.replace(py.code);
+          $('how-code').close();
+        };
+      }
       $('how-code').showModal();
       $('how-code').scrollTop = 0;
     }

@@ -465,7 +465,11 @@
   line-height: 1.5;
   color: var(--sub);
 }
-#how-list pre {
+#how-code h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+#how-code pre {
   margin: 4px 0 10px;
   padding: 10px;
   overflow-x: auto;
@@ -477,4 +481,7 @@
     Consolas,
     'BIZ UDGothic',
     monospace;
+}
+#py-use {
+  min-height: 44px;
 }
