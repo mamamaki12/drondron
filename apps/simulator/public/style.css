@@ -626,6 +626,7 @@ td {
 }
 #mot span {
   align-self: end;
+  white-space: nowrap;
 }
 #mot small {
   display: block;
@@ -1117,7 +1118,7 @@ td {
   #hud #mot {
     grid-area: 3 / 2;
     justify-self: end;
-    width: 138px;
+    width: 146px;
     grid-template-rows: 1fr 1fr;
     gap: 5px 8px;
     padding: 6px 8px;
@@ -1244,7 +1245,10 @@ td {
   #map {
     width: 72px;
   }
-  /* 弱めた割合の文字は出さない。黄色で分かる */
+  /* 弱めた割合の文字は出さない。黄色で分かる。指示の欄が狭くなるので、補足は畳む */
+  #tl:has(#mot:not([hidden])) #card.pg #how {
+    display: none;
+  }
   #hud #mot {
     width: 124px;
     gap: 3px 8px;
