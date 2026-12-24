@@ -1,8 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../public/js/physics.js');
+require('../../../shared/public/js/physics.js');
+require('../../../shared/public/js/places.js');
 require('../public/js/lessons.js');
-require('../public/js/parts.js');
+require('../../../shared/public/js/parts.js');
 const { flyLesson, check } = require('./fly.js');
 
 const { DS } = globalThis;

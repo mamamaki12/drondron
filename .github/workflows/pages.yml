@@ -36,6 +36,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/simulator/dist
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v5

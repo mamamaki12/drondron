@@ -4,12 +4,6 @@
   "private": true,
   "description": "ドローンの操縦を練習する3Dフライトシミュレーター",
   "scripts": {
-    "dev": "serve -l 3000 public",
-    "start": "serve -l 3000 dist",
-    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('public','dist',{recursive:true})\"",
-    "test": "node tests/run.js"
-  },
-  "devDependencies": {
-    "serve": "^14.2.8"
+    "test": "node ../../shared/tests/run.js"
   }
 }

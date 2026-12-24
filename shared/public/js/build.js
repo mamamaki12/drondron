@@ -67,7 +67,9 @@
       B.s >= E.s[0] && B.s <= E.s[1] && s.full.I <= E.a,
     ],
     fc: ({ esc: E, fc }) => [
-      E.hole ? `ESCと同じ${E.hole}mmの取り付け穴。自律飛行にはGPS` : '自律飛行にはGPS',
+      E.hole
+        ? `ESCと同じ${E.hole}mmの取り付け穴。GPSモードで飛ぶにはGPS`
+        : 'GPSモードで飛ぶにはGPS',
       !E.hole || !fc.hole || E.hole === fc.hole,
     ],
     cam: () => ['', true],
