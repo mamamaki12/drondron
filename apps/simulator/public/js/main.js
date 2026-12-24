@@ -962,20 +962,25 @@
   let ss = 140;
   // PC では、スティックのまわりにキーと動きを出す（style.css の .stk と同じ条件）
   const KEYPAD = matchMedia('(pointer: fine) and (min-width: 721px) and (min-height: 501px)');
+  // キーの印。書体の字は枠の中で上下左右に寄るので、真ん中が (0, 0) の線で描く
   const CAPS = {
     l: [
-      ['W', 'KeyW'],
-      ['S', 'KeyS'],
-      ['A', 'KeyA'],
-      ['D', 'KeyD'],
+      ['M-6-4.5L-3 4.5 0-3.5 3 4.5 6-4.5', 'KeyW'],
+      [
+        'M3.5-3C2.8-4.3 1.5-5 0-5C-2-5-3.5-4-3.5-2.5C-3.5-.7-1.8-.4 0 0C1.8.4 3.5.7 3.5 2.5C3.5 4 2 5 0 5C-1.5 5-2.8 4.3-3.5 3',
+        'KeyS',
+      ],
+      ['M-4.5 5L0-5 4.5 5M-3 1.7H3', 'KeyA'],
+      ['M-4-5H-1C1.8-5 4-2.8 4 0S1.8 5-1 5H-4Z', 'KeyD'],
     ],
     r: [
-      ['↑', 'ArrowUp'],
-      ['↓', 'ArrowDown'],
-      ['←', 'ArrowLeft'],
-      ['→', 'ArrowRight'],
+      ['M0 5V-5M-4-1L0-5 4-1', 'ArrowUp'],
+      ['M0-5V5M-4 1L0 5 4 1', 'ArrowDown'],
+      ['M5 0H-5M-1-4L-5 0-1 4', 'ArrowLeft'],
+      ['M-5 0H5M1-4L5 0 1 4', 'ArrowRight'],
     ],
   };
+  for (const c of Object.values(CAPS).flat()) c[0] = new Path2D(c[0]);
   // 押しているキーは白く光らせる
   function keypad(x, side, fx, fy) {
     const m = ss / 2,
@@ -988,7 +993,7 @@
       ];
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    CAPS[side].forEach(([t, code], i) => {
+    CAPS[side].forEach(([mark, code], i) => {
       const [kx, ky, wx, wy, word] = at[i],
         on = input.keys.has(code);
       if (input.src !== 'gp') {
@@ -999,33 +1004,13 @@
         x.strokeStyle = '#fff';
         x.lineWidth = 1.5;
         x.stroke();
-        x.fillStyle = x.strokeStyle = on ? '#14233f' : '#fff';
-        if (side === 'r') {
-          // 矢印の字は、書体の中で下に寄っている。枠の真ん中に来るよう、線で描く
-          const ux = [0, 0, -1, 1][i],
-            uy = [-1, 1, 0, 0][i],
-            p = (a, b) => [kx + ux * a - uy * b, ky + uy * a + ux * b];
-          x.beginPath();
-          x.moveTo(...p(-5, 0));
-          x.lineTo(...p(5, 0));
-          x.moveTo(...p(1, -4));
-          x.lineTo(...p(5, 0));
-          x.lineTo(...p(1, 4));
-          x.lineWidth = 2;
-          x.lineCap = x.lineJoin = 'round';
-          x.stroke();
-          x.lineCap = 'butt';
-          x.lineJoin = 'miter';
-        } else {
-          // 文字は、見えている形の真ん中を枠の真ん中に合わせる
-          x.font = '700 15px "BIZ UDPGothic",sans-serif';
-          const b = x.measureText(t);
-          x.fillText(
-            t,
-            kx + (b.actualBoundingBoxLeft - b.actualBoundingBoxRight) / 2,
-            ky + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2,
-          );
-        }
+        x.save();
+        x.translate(kx, ky);
+        x.strokeStyle = on ? '#14233f' : '#fff';
+        x.lineWidth = 2;
+        x.lineCap = x.lineJoin = 'round';
+        x.stroke(mark);
+        x.restore();
       }
       x.fillStyle = '#fff';
       x.font = '700 13px "BIZ UDPGothic",sans-serif';
