@@ -1,14 +1,17 @@
 /* 自律飛行のアプリだけの見た目：プログラムを書く画面、モーターの出力、見つけた物の枠。共通の見た目は shared/style.css */
+:root {
+  --to: #1d5fd1;
+}
 /* 一覧は2つだけなので、設定の上に横に並べる */
 #book {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 #list {
   order: 0;
   padding: 0;
   border: 0;
-  border-bottom: 3px double var(--rule);
+  border-block: 1px solid var(--rule);
 }
 #rows {
   display: grid;

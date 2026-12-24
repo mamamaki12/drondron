@@ -10,6 +10,10 @@
     still = matchMedia('(prefers-reduced-motion:reduce)').matches,
     BG = '#142039';
 
+  // なぞった分だけ機体を回す。最初の画面と部品を選ぶ画面で、向きと速さをそろえる。
+  // 右へなぞると機体の手前が右へ、下へなぞると手前が下へ動く
+  DS.dragTurn = (side, up, dx, dy) => [side + dx * 0.011, clamp(up + dy * 0.011, -1.5, 1.5)];
+
   // 性能。bar は棒の長さ（0〜1）で、選べる部品で組んだときのほぼ最大を1とする
   const STATS = [
     {
@@ -181,10 +185,13 @@
         if (!p) return;
         const two = this.pan.size === 2,
           was = two && gap();
-        if (!two) {
-          this.yaw -= (e.clientX - p.x) * 0.009;
-          this.pitch = clamp(this.pitch + (e.clientY - p.y) * 0.007, -1.5, 1.5);
-        }
+        if (!two)
+          [this.yaw, this.pitch] = DS.dragTurn(
+            this.yaw,
+            this.pitch,
+            e.clientX - p.x,
+            e.clientY - p.y,
+          );
         p.x = e.clientX;
         p.y = e.clientY;
         if (two && was) this.zoom = clamp((this.zoom * was) / gap(), 0.35, 1.7);

@@ -1254,8 +1254,7 @@ DS.flight = function (cfg, hooks) {
       }
       x = e.clientX;
       y = e.clientY;
-      orbit.az += dx * 0.011;
-      orbit.el = clamp(orbit.el + dy * 0.011, -1.5, 1.5);
+      [orbit.az, orbit.el] = DS.dragTurn(orbit.az, orbit.el, dx, dy);
     });
     for (const k of ['pointerup', 'pointercancel'])
       el.addEventListener(k, (e) => {

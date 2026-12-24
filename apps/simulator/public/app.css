@@ -1,4 +1,11 @@
 /* 練習のアプリだけの見た目：成績、結果、リプレイ、プロポとの接続。共通の見た目は shared/style.css */
+:root {
+  --to: #08735c;
+}
+#list,
+#det {
+  border-top: 1px solid var(--rule);
+}
 #log {
   display: flex;
   gap: 26px;
