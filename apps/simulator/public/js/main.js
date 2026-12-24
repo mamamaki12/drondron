@@ -127,10 +127,7 @@
   const dropCustom = () => {
     if (!craftG.custom) return;
     if (arrow.parent === craftG.custom) craftG.custom.remove(arrow);
-    world.scene.remove(craftG.custom);
-    craftG.custom.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
+    DS.dropDrone(craftG.custom);
     delete craftG.custom;
   };
 
@@ -185,7 +182,7 @@
     speedOf = (l) => (!l.prog && set.speed) || l.speed || 'C',
     windOf = (l) => (set.wind === '' ? l.wind || 0 : +set.wind);
 
-  // メニューと部品選びで、機体を見る向き。az は横回り、el は上下（ラジアン）
+  // メニューで、機体を見る向き。az は横回り、el は上下（ラジアン）
   const TURN = { top: [0.5, 1.5], side: [PI / 2 - 0.5, 0], under: [0.5, -1.5] };
   const orbit = { az: 0.5, el: 0.1, to: null, auto: true };
   const lamp = new T.DirectionalLight('#fff', 0); // 下から見たとき、機体が黒くつぶれないように照らす
@@ -605,8 +602,7 @@
       e = L.pilot || { x: 0, z: 8.5 };
     eye.set(e.x, 1.62, e.z);
     if (st === 'menu') {
-      const shop = !$('shop').hidden,
-        right = !shop && W > 1180,
+      const right = W > 1180,
         d = menuFar(),
         sway = still ? 0 : 0.42 * Math.sin(t * 0.09);
       if (orbit.to) {
@@ -629,10 +625,8 @@
       look.set(P.x, P.y + (right ? 0.02 : 0.05) * Math.cos(orbit.el), P.z);
       cam.up.set(0, 1, 0);
       cam.lookAt(look);
-      // 機体を映す範囲（部品選びでは左か上、一覧では見出しの所）
-      const v = shop
-          ? $('shop-view').getBoundingClientRect()
-          : { left: 0, top: 0, width: $('ttl').offsetWidth, height: $('ttl').offsetHeight },
+      // 機体を映す範囲（一覧の見出しの所）
+      const v = { left: 0, top: 0, width: $('ttl').offsetWidth, height: $('ttl').offsetHeight },
         vh = Math.max(1, Math.min(v.height, v.width / 0.8));
       cam.aspect = W / H;
       cam.setViewOffset(W, H, W / 2 - v.left - v.width / 2, H / 2 - v.top - v.height / 2, W, H);
@@ -1732,8 +1726,9 @@
           (craftOf(l) !== set.craft ? '。この教習はFPV機で飛びます' : '') +
           (set.craft === 'custom'
             ? ''
-            : '。「部品で組む」を選ぶと、ボディ、プロペラ、モーターなどを自分で選べます'),
+            : '。部品で組み立てると、ボディ、プロペラ、モーターなどを自分で選べます'),
       ) +
+      '<button type="button" class="b" id="gar-go">見た目を見ながら、部品で組み立てる</button>' +
       (set.craft === 'custom' ? DS.buildPanel(set.build) + DS.linkPanel(set) : '') +
       seg(
         'assist',
@@ -1822,69 +1817,9 @@
     $('det').scrollTop = 0;
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
-  // ---- 部品を1種類ずつ選ぶ画面 ----
-  let tab = 'set';
-  const shopDraw = (fresh) => {
-    const l = $('shop-l'),
-      sc = l.scrollTop,
-      i = DS.SHOP.indexOf(tab),
-      next = DS.SHOP[i + 1];
-    l.innerHTML = DS.shopList(set.build, tab, fresh);
-    l.scrollTop = fresh ? 0 : sc;
-    $('shop-s').textContent = DS.shopBrief(set.build);
-    $('shop-n').textContent = next ? `次へ：${DS.shopName(next)}` : 'できあがり';
-    if (!fresh) return;
-    $('shop-tabs').innerHTML = DS.shopTabs(tab);
-    const c = $('tab-' + tab),
-      box = $('shop-tabs');
-    box.scrollLeft = c.offsetLeft - (box.clientWidth - c.offsetWidth) / 2;
-  };
-  const shopTab = (k) => {
-    tab = k;
-    shopDraw(true);
-    $('shop-t').focus({ preventScroll: true });
-  };
-  const shopOpen = (on) => {
-    $('shop').hidden = !on;
-    $('menu').hidden = on;
-    if (on) return shopTab(tab);
-    redraw();
-    $('shop-go').focus({ preventScroll: true });
-  };
-  $('shop-x').onclick = () => shopOpen(false);
-  $('shop-n').onclick = () => {
-    const next = DS.SHOP[DS.SHOP.indexOf(tab) + 1];
-    if (next) shopTab(next);
-    else {
-      tab = 'set';
-      shopOpen(false);
-    }
-  };
-  $('shop').addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') shopOpen(false);
-  });
-  $('shop-tabs').onclick = (e) => {
-    const b = e.target.closest('[data-tab]');
-    if (b) {
-      shopTab(b.dataset.tab);
-      $('tab-' + tab).focus({ preventScroll: true });
-    }
-  };
-  $('shop-l').addEventListener('click', (e) => {
-    const q = e.target.closest('[data-build]');
-    if (!q) return;
-    setParts({ ...DS.BUILDS.find((v) => v.id === q.dataset.build).parts });
-    $(q.id).focus({ preventScroll: true });
-  });
-  $('shop-l').addEventListener('change', (e) => {
-    const { id, value, dataset } = e.target;
-    if (!dataset.part) return;
-    setPart(dataset.part, value);
-    $(id).focus({ preventScroll: true });
-  });
-
   // 機体の向き：なぞって回す。ボタンでは決まった向きへ
-  for (const el of [$('ttl'), $('shop-view')]) {
+  {
+    const el = $('ttl');
     let id = null,
       x = 0,
       y = 0;
@@ -1924,11 +1859,9 @@
   }
 
   const redraw = () => {
-    const sc = $('det').scrollTop,
-      side = $('builds')?.scrollLeft || 0;
+    const sc = $('det').scrollTop;
     detail();
     $('det').scrollTop = sc;
-    if ($('builds')) $('builds').scrollLeft = side;
   };
   const setParts = (b) => {
     set.build = b;
@@ -1936,16 +1869,36 @@
     save();
     if (world) {
       dropCustom();
-      menuSim();
+      if (!garage.on) menuSim();
     }
-    redraw();
-    if (!$('shop').hidden) shopDraw();
+    if (!garage.on) redraw();
+  };
+  // 部品を選ぶ画面。開いているあいだは、教習場の代わりに組み立て台を描く
+  let sc = 0;
+  const garage = new DS.Garage(gl, {
+    get: () => set.build,
+    set: setParts,
+    close: () => {
+      $('menu').hidden = false;
+      menuSim();
+      redraw();
+      $('det').scrollTop = sc;
+      $('gar-go').focus({ preventScroll: true });
+    },
+    fly: () => start(sel, false),
+  });
+  const openGarage = () => {
+    sc = $('det').scrollTop;
+    set.craft = 'custom';
+    save();
+    $('menu').hidden = true;
+    garage.open();
   };
   const setPart = (part, id) => setParts(DS.changePart(set.build, part, id));
   const link = DS.linkSheet({ set, input, save, setPart, redraw, fly: () => start(sel, false) });
   $('det').addEventListener('click', (e) => {
     if (e.target.id === 'link-go') link.open();
-    if (e.target.id === 'shop-go') shopOpen(true);
+    if (e.target.id === 'gar-go' && world) openGarage();
   });
   $('det').addEventListener('change', (e) => {
     const n = e.target.name;
@@ -2115,14 +2068,15 @@
         if (endT < 90) return;
       }
     }
-    if (st === 'menu' && $('shop').hidden && $('menu').scrollTop > $('ttl').offsetHeight) {
+    if (st === 'menu' && !garage.on && $('menu').scrollTop > $('ttl').offsetHeight) {
       slow = cnt = 0;
       return;
     } // 景色が見えないときは描かない
-    if (!paused && st !== 'result') advance(dt);
+    if (garage.on) input.poll();
+    else if (!paused && st !== 'result') advance(dt);
     else if (paused) input.poll();
     if (st === 'result') return;
-    if (!DS.skip) render(dt, clock);
+    if (!DS.skip) garage.on ? garage.draw(W, H, dt, clock) : render(dt, clock);
     if (st !== 'menu') {
       hud(dt);
       const c = view === 'fpv' ? 0 : cam.position.distanceTo(drone.position),
@@ -2214,7 +2168,8 @@
       for (let i = 0; i < 40; i++) cameras(0.1, clock);
     },
     draw: () => {
-      render(1 / 60, (clock += 1 / 60));
+      clock += 1 / 60;
+      garage.on ? garage.draw(W, H, 1 / 60, clock) : render(1 / 60, clock);
       if (st !== 'menu') {
         uiT = 1;
         hud(1 / 60);
@@ -2230,6 +2185,7 @@
     },
     set,
     input,
+    garage,
     replay,
     cam,
     get world() {

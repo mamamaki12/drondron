@@ -192,6 +192,26 @@
       </details>
     </section>
 
+    <section id="gar" aria-labelledby="g-t" hidden>
+      <div id="g-top">
+        <button id="g-x">戻る</button>
+        <h2 id="g-t" tabindex="-1">機体を組む</h2>
+        <button id="g-undo">元に戻す</button><button class="b" id="g-fly">飛ばす</button>
+      </div>
+      <div
+        id="g-view"
+        tabindex="0"
+        role="img"
+        aria-label="組んでいる機体。ドラッグか矢印キーで回り、2本指かホイールで大きさが変わる"
+      ></div>
+      <div id="g-msg" role="status"></div>
+      <div id="g-stat" role="group" aria-label="機体の性能"></div>
+      <div id="g-side">
+        <div id="g-tabs" role="group" aria-label="部品の種類"></div>
+        <div id="g-list"></div>
+      </div>
+    </section>
+
     <div class="sheet" id="pause" hidden>
       <div role="dialog" aria-label="一時停止中">
         <h2>一時停止中</h2>
@@ -255,26 +275,6 @@
       </div>
     </div>
 
-    <div id="shop" role="dialog" aria-modal="true" aria-labelledby="shop-t" hidden>
-      <div id="shop-view">
-        <p id="shop-s" role="status"></p>
-        <div class="turn" id="shop-turn" role="group" aria-label="機体を見る向き">
-          <button type="button" data-turn="auto">ななめ</button
-          ><button type="button" data-turn="top">上</button
-          ><button type="button" data-turn="side">横</button
-          ><button type="button" data-turn="under">下</button>
-        </div>
-      </div>
-      <div id="shop-p">
-        <div id="shop-tabs" role="group" aria-label="部品の種類"></div>
-        <div id="shop-l"></div>
-        <div id="shop-f">
-          <button type="button" class="b s" id="shop-x">終わる</button
-          ><button type="button" class="b" id="shop-n"></button>
-        </div>
-      </div>
-    </div>
-
     <div class="sheet" id="link" hidden>
       <div role="dialog" aria-modal="true" aria-labelledby="lk-t">
         <div id="lk-h">
@@ -305,8 +305,10 @@
     <script src="js/world.js"></script>
     <script src="js/targets.js"></script>
     <script src="js/drones.js"></script>
+    <script src="js/model.js"></script>
     <script src="js/input.js"></script>
     <script src="js/build.js"></script>
+    <script src="js/garage.js"></script>
     <script src="js/link.js"></script>
     <script src="js/linkui.js"></script>
     <script src="js/program.js"></script>

@@ -1533,6 +1533,55 @@
       }
     return null;
   }
+  // 飛び方の目安。どれも assemble の諸元からの計算で、飛ばすときの物理と同じ式を使う
+  const TILT = PI / 6;
+  // 30度傾くまでの秒数：ホバリングから、左右のモーターの推力差を最大にしたとき
+  function tiltTime(c) {
+    const hov = (c.mass * G) / 4,
+      acc = (4 * c.lx * Math.min(hov, c.Tmax - hov)) / c.I[2];
+    if (acc <= 0) return Infinity;
+    // 推力差は時定数 tau で遅れて立ち上がる
+    const at = (t) => acc * (t * t * 0.5 - c.tau * t + c.tau ** 2 * (1 - Math.exp(-t / c.tau)));
+    let lo = 0,
+      hi = 5;
+    for (let i = 0; i < 40; i++) {
+      const t = (lo + hi) / 2;
+      at(t) < TILT ? (lo = t) : (hi = t);
+    }
+    return hi;
+  }
+  // 速さ vax でプロペラに風が入るときの、全開の推力（4つの合計）
+  function rush(ph, vax) {
+    let w = ph.w,
+      j = 0;
+    for (let i = 0; i < 6; i++) {
+      j = (vax * 2 * PI) / (w * ph.D) / ph.J0;
+      w = steady({ ...ph, kQ: ph.kQ * Math.max(0.25, 1 - 0.75 * j * j) }, 1, 1).w;
+    }
+    return 4 * ph.kT * w * w * Math.max(0, 1 - j);
+  }
+  // 高さを保ったまま出せる、いちばん速い速さ（m/s、無風・満充電）
+  function topSpeed(c) {
+    const W = c.mass * G,
+      can = (v) => {
+        const drag = (c.dl + c.dq * v) * v,
+          need = Math.hypot(W, drag); // 重さと空気抵抗につり合う推力
+        return rush(c.ph, (v * drag) / need) >= need;
+      };
+    let lo = 0,
+      hi = 120;
+    for (let i = 0; i < 12; i++) {
+      const v = (lo + hi) / 2;
+      can(v) ? (lo = v) : (hi = v);
+    }
+    return lo;
+  }
+  // 組んだ部品の id
+  const partIds = (P) =>
+    Object.fromEntries(
+      KEYS.map((k) => [k, Object.keys(PARTS[k].items).find((id) => PARTS[k].items[id] === P[k])]),
+    );
+  const feel = (r) => ({ tilt: tiltTime(r.craft), top: topSpeed(r.craft) });
   // 組んだ機体を登録する。飛べない組み合わせのときは、前の機体を残す
   function setBuild(b) {
     const r = assemble(b);
@@ -1552,6 +1601,8 @@
     startSet,
     fixBuild,
     assemble,
+    feel,
+    partIds,
     setBuild,
     steady,
     draw,

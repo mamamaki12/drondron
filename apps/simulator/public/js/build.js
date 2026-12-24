@@ -1,5 +1,4 @@
-// 部品で組む機体の画面：一覧の「機体」で「部品で組む」を選ぶと出る。
-// buildPanel は設定の欄のまとめ、shopTabs と shopList は部品を1種類ずつ選ぶ画面
+// 部品の説明と、設定の「部品で組む」の下に出す欄。選ぶ画面は garage.js
 (function () {
   const DS = window.DS;
   const P = DS.PARTS,
@@ -22,22 +21,12 @@
       p.m ? `1組で${p.m}g・高さ${num(p.h * 1000)}mm` : 'フレームに付いている脚や腕で着陸する',
     cover: (p) => (p.m ? `${p.m}g` : 'カバーを付けない'),
   };
-  // 選ぶ順番
-  const ORDER = [
-    'frame',
-    'prop',
-    'motor',
-    'battery',
-    'esc',
-    'fc',
-    'cam',
-    'rx',
-    'guard',
-    'leg',
-    'cover',
+  // 画面に並べる順番と見出し
+  const GROUPS = [
+    ['body', 'ボディ', ['frame', 'guard', 'leg', 'cover']],
+    ['power', 'プロペラとモーター', ['prop', 'motor']],
+    ['elec', '電池と電子部品', ['battery', 'esc', 'fc', 'cam', 'rx']],
   ];
-  const TAB = { set: 'サンプル', frame: 'ボディ', fc: 'FC' }; // ほかは部品の短い名前
-  const tabName = (k) => TAB[k] || P[k].short;
   const OPTION = ['cam', ...DS.BODY_KEYS]; // なくても飛べる部品
   // 何をする部品か
   const ROLE = {
@@ -120,79 +109,22 @@
     ...(fc.fw === 'PX4' ? [['電源モジュール', '電池からPixhawkに5Vを送る']] : []),
     ['工具と消耗品', 'はんだごて、六角レンチ、ねじ、電池を留めるベルト、予備のプロペラ'],
   ];
-  // 部品を替えたとき、一緒に替わった部品
-  let moved = { b: null, keys: [] };
-
-  // 組み合わせについての知らせ
-  const messages = (b, r) => {
-    const also =
-      moved.b && DS.PART_KEYS.every((k) => moved.b[k] === b[k])
-        ? moved.keys.map((k) => `${P[k].short}を ${r.parts[k].name}`)
-        : [];
-    return [
-      ...(also.length
-        ? [`<p class="fixed">合うように、${also.join('、')} に替えました。</p>`]
-        : []),
-      ...r.err.map((t) => `<p class="bad">${t}</p>`),
-      ...r.warn.map((t) => `<p class="care">${t}</p>`),
-    ].join('');
-  };
-  const brief = (s) =>
-    `${num(s.mass * 1000)}g・推力${num(s.twr, 1)}倍${s.hover ? `・約${num(s.minutes)}分` : ''}`;
-
-  DS.SHOP = ['set', ...ORDER];
-  DS.shopName = tabName;
-  DS.shopTabs = (tab) =>
-    DS.SHOP.map(
-      (k) =>
-        `<button type="button" id="tab-${k}" data-tab="${k}" ${k === tab ? 'aria-current="true"' : ''}>${tabName(k)}</button>`,
-    ).join('');
-  DS.shopBrief = (b) => brief(DS.assemble(b).stat);
-
-  // 替えたときの影響。off は付けられない理由、also は一緒に替わる部品
-  const effect = (b, k, id) => {
-    if (id === b[k] || k === 'frame') return {};
+  // 今の組み合わせで部品を替えたとき、ほかに何が替わるか。合わなければ why に理由を入れる
+  const swap = (b, k, id) => {
+    if (id === b[k]) return { b, also: [] };
     const n = DS.fitPart(b, k, id);
-    if (!n) return { off: DS.assemble({ ...b, [k]: id }).why[0] || 'ほかの部品' };
-    const also = DS.PART_KEYS.filter((v) => v !== k && n[v] !== b[v]).map((v) => P[v].short);
-    return also.length ? { also: also.join('と') } : {};
+    if (!n) return { why: DS.assemble({ ...b, [k]: id }).why[0] };
+    return { b: n, also: DS.PART_KEYS.filter((v) => v !== k && n[v] !== b[v]) };
   };
-  let order = { tab: '', ids: [] }; // 選ぶたびに並びが動かないよう、開いたときの順番を保つ
-  DS.shopList = (b, tab, fresh) => {
-    const r = DS.assemble(b);
-    const note = `<div role="status">${messages(b, r)}</div>`;
-    if (tab === 'set')
-      return `<h2 id="shop-t" tabindex="-1">組み方のサンプル</h2><p class="note">選ぶと、部品が全部そろいます。このあと1つずつ替えられます。時間は、残り20%までのホバリング時間です。</p>${note}<div class="opts">${DS.BUILDS.map(
-        (q) => {
-          const on = DS.PART_KEYS.every((k) => q.parts[k] === b[k]);
-          return `<button type="button" class="opt" id="build-${q.id}" data-build="${q.id}" aria-pressed="${on}"><b>${q.name}</b><span>${q.note}</span><span>${brief(DS.assemble(q.parts).stat)}</span></button>`;
-        },
-      ).join('')}</div>`;
-    const k = tab,
-      p = r.parts[k],
-      [need, ok] = NEED[k](r.parts, r.stat),
-      fx = Object.fromEntries(Object.keys(P[k].items).map((id) => [id, effect(b, k, id)]));
-    // 開いたときは、そのまま付くもの、ほかも替わるもの、合わないものの順に並べる
-    if (fresh || order.tab !== k) {
-      const rank = (id) => (fx[id].off ? 2 : fx[id].also ? 1 : 0);
-      order = { tab: k, ids: Object.keys(fx).sort((x, y) => rank(x) - rank(y)) };
-    }
-    const links = [p.src, p.src2].filter(Boolean).map((u) => link(u, '出典'));
-    if (p.src) links.push(shop(p));
-    const more = `${links.length ? `<p class="note">${links.join(' ')}</p>` : ''}${p.mhz900 ? '<p class="care">900MHz帯の海外向けの製品は、日本では使えないものがあります。買う前に技適の有無を確かめてください。</p>' : ''}`;
-    const items = order.ids.map((id) => {
-      const q = P[k].items[id],
-        { off, also } = fx[id],
-        on = id === b[k];
-      return `<div class="opt${on ? ' on' : ''}"><label><input type="radio" name="opt" id="opt-${id}" data-part="${k}" value="${id}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''} /><b>${q.name}</b><span>${SPEC[k](q)}</span>${off ? `<em>付けられません（${off}が合わない）</em>` : also ? `<em>${also}も替わります</em>` : ''}</label>${on ? more : ''}</div>`;
-    });
-    return `<h2 id="shop-t" tabindex="-1">${P[k].name}${OPTION.includes(k) ? '（なくてもよい）' : ` × ${count(k, p)}`}</h2><p class="note">${ROLE[k]}${k === 'frame' ? '替えると、ほかの部品もそのボディに合うものに替わります。' : ''}</p>${need ? `<p class="need ${ok ? '' : 'ng'}"><b>${ok ? '✓' : '！'} 条件</b> ${need}</p>` : ''}${note}<div class="opts" role="radiogroup" aria-labelledby="shop-t">${items.join('')}</div>`;
-  };
+  DS.changePart = (b, k, id) => swap(b, k, id).b || b;
+  const isBuild = (q, b) => DS.PART_KEYS.every((k) => q.parts[k] === b[k]);
+  DS.partText = { SPEC, GROUPS, OPTION, ROLE, NEED, count, shop, link, swap, isBuild };
 
   DS.buildPanel = (b) => {
     const r = DS.assemble(b),
       s = r.stat,
-      B = r.parts.battery;
+      B = r.parts.battery,
+      q = DS.BUILDS.find((v) => isBuild(v, b));
     const stat = [
       ['全体の重さ', `${num(s.mass * 1000)} g`],
       ['推力と重さの比', `${num(s.twr, 1)} 倍`],
@@ -206,18 +138,19 @@
           ]
         : []),
     ];
+    const msg = [
+      ...r.err.map((t) => `<p class="bad">${t}</p>`),
+      ...r.warn.map((t) => `<p class="care">${t}</p>`),
+      ...(r.ok && !r.warn.length
+        ? ['<p class="fine">✓ 必要な部品がそろい、飛べる組み合わせです。</p>']
+        : []),
+    ];
     const buy = DS.PART_KEYS.filter((k) => r.parts[k].m).map(
       (k) =>
         `<tr><th scope="row">${P[k].short}</th><td>${r.parts[k].name.replace(/（.*?）| × 4/g, '')}</td><td>${k === 'prop' ? '右回り2 左回り2' : count(k, r.parts[k])}</td></tr>`,
     );
-    return `<div id="parts" role="group" aria-label="部品"><button type="button" class="b" id="shop-go">部品を選ぶ</button>
-      <div role="status">${messages(b, r)}${r.ok && !r.warn.length ? '<p class="fine">✓ 必要な部品がそろい、飛べる組み合わせです。</p>' : ''}</div>
-      <dl id="have">${ORDER.filter((k) => r.parts[k].m)
-        .map(
-          (k) =>
-            `<div><dt>${tabName(k)}</dt><dd>${r.parts[k].name.replace(/（.*?）/g, '')}</dd></div>`,
-        )
-        .join('')}</dl>
+    return `<div id="parts" role="group" aria-label="組んだ機体"><b>${q ? `サンプル「${q.name}」` : `${r.parts.frame.name.replace(/（.*?）/g, '')} で組んだ機体`}</b>
+      <div role="status">${msg.join('')}</div>
       <table>${stat.map(([a, v]) => `<tr><th scope="row">${a}</th><td>${v}</td></tr>`).join('')}</table>
       ${r.parts.fc.gps ? '' : '<p class="note">GPSなしの構成でも、ここではGPSモードで飛べます。実機のGPSモードには、GPSが必要です。</p>'}
       <details><summary>買うものの一覧</summary><table class="buy">${buy.join('')}</table>
@@ -226,14 +159,5 @@
           .join('')}</ul>
         <p class="note">「AliExpressで探す」は検索結果を開きます。値段と在庫、名前の似た別の製品でないかは、開いた先で確かめてください。日本で電波を出す部品（プロポ、受信機、映像の送信機）には、技適などの条件があります。</p></details>
       <details><summary>計算のしかたと推定値</summary><p class="note">モーターとプロペラは、メーカーなどが公表した推力試験の表から係数を求め、回転数・電流・電池の電圧を1秒に500回計算しています。推力試験の電力とは、全開で15%以内、途中の出力で28%以内で合います（3インチは全開で25%以内）。</p><p class="note">${DS.PART_NOTE}実機の飛行時間や速さを保証するものではありません。</p></details></div>`;
-  };
-  // 部品を1つ替えた、新しい組み合わせを返す。合わなくなる部品があれば、一緒に替える
-  DS.changePart = (b, k, id) => {
-    const n = DS.fitPart(b, k, id) || b;
-    moved = {
-      b: n,
-      keys: k === 'frame' ? [] : DS.PART_KEYS.filter((v) => v !== k && n[v] !== b[v]),
-    };
-    return n;
   };
 })();
