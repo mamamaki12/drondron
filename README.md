@@ -75,27 +75,28 @@ http://localhost:3000 を開きます。止めるときは、起動した画面�
 
 npm の workspaces を使ったモノレポです。アプリは `apps/` の下に1つずつ置きます。上のコマンドは、リポジトリのいちばん上で実行します。
 
-| 場所                                        | 内容                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------------- |
-| `apps/simulator/public/js/physics.js`       | 機体の動き、風、電池、お手本の自動操縦                                |
-| `apps/simulator/public/js/parts.js`         | 部品の公表値（出典つき）と、機体の諸元の計算                          |
-| `apps/simulator/public/js/build.js`         | 部品の説明と、組んだ機体のまとめ                                      |
-| `apps/simulator/public/js/garage.js`        | 部品を選ぶ画面（3Dの機体・部品の一覧・性能）                          |
-| `apps/simulator/public/js/link.js`          | プロポの公表値、配線・設定の正解、バインドと電波切れの動き            |
-| `apps/simulator/public/js/linkui.js`        | プロポと受信機を接続する画面                                          |
-| `apps/simulator/public/js/lessons.js`       | 教習の手順、採点、進めない理由の文                                    |
-| `apps/simulator/public/js/world.js`         | 河川敷の景色とコース                                                  |
-| `apps/simulator/public/js/drones.js`        | 機体の形と音                                                          |
-| `apps/simulator/public/js/input.js`         | タッチ、キーボード、コントローラー                                    |
-| `apps/simulator/public/js/program.js`       | プログラム飛行の命令と実行、見本                                      |
-| `apps/simulator/public/js/editor.js`        | プログラムを書く画面                                                  |
-| `apps/simulator/public/js/targets.js`       | カメラで見つける的（人・車など）の形と置く場所                        |
-| `apps/simulator/public/js/vision.js`        | 物を見つける計算の受け渡しと、結果を枠に直す処理                      |
-| `apps/simulator/public/js/vision-worker.js` | 物を見つける計算（別スレッド）                                        |
-| `apps/simulator/public/vision/`             | 学習済みモデル（YOLOX-Nano）と、動かす部品（ONNX Runtime Web 1.31.1） |
-| `apps/simulator/public/js/main.js`          | 画面、視点、リプレイ、設定                                            |
-| `apps/simulator/public/js/three.min.js`     | 3D表示の部品（three.js r160）                                         |
-| `apps/simulator/tests/`                     | テスト                                                                |
+| 場所                                        | 内容                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/simulator/public/js/physics.js`       | 機体の動き、風、電池、お手本の自動操縦                                      |
+| `apps/simulator/public/js/parts.js`         | 部品の公表値（出典つき）と、機体の諸元の計算                                |
+| `apps/simulator/public/js/build.js`         | 部品の説明と、組んだ機体のまとめ                                            |
+| `apps/simulator/public/js/garage.js`        | 部品を選ぶ画面（3Dの機体・部品の一覧・性能）                                |
+| `apps/simulator/public/js/link.js`          | プロポの公表値、配線・設定の正解、バインドと電波切れの動き                  |
+| `apps/simulator/public/js/linkui.js`        | プロポと受信機を接続する画面                                                |
+| `apps/simulator/public/js/lessons.js`       | 教習の手順、採点、進めない理由の文                                          |
+| `apps/simulator/public/js/world.js`         | 河川敷の景色とコース                                                        |
+| `apps/simulator/public/js/drones.js`        | 機体の形と音                                                                |
+| `apps/simulator/public/js/input.js`         | タッチ、キーボード、コントローラー                                          |
+| `apps/simulator/public/js/program.js`       | プログラム飛行の命令と実行、見本                                            |
+| `apps/simulator/public/js/editor.js`        | プログラムを書く画面                                                        |
+| `apps/simulator/public/js/targets.js`       | カメラで見つける的（人・車など）の形と置く場所                              |
+| `apps/simulator/public/js/vision.js`        | 物を見つける計算の受け渡しと、結果を枠に直す処理                            |
+| `apps/simulator/public/js/vision-worker.js` | 物を見つける計算（別スレッド）                                              |
+| `apps/simulator/public/vision/`             | 学習済みモデル（YOLOX-Nano）と、動かす部品（ONNX Runtime Web 1.31.1）       |
+| `apps/simulator/public/js/main.js`          | 画面、視点、リプレイ、設定                                                  |
+| `apps/simulator/public/js/three.min.js`     | 3D表示の部品（three.js r160）                                               |
+| `apps/simulator/tests/`                     | テスト                                                                      |
+| `apps/simulator/icon/render.html`           | アプリアイコンの元（開くと3Dで描く。大きさを変えた画像は `public/` に置く） |
 
 ## デプロイ
 
