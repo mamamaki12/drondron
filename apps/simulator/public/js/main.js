@@ -1001,7 +1001,13 @@
         x.stroke();
         x.fillStyle = on ? '#14233f' : '#fff';
         x.font = '700 15px "BIZ UDPGothic",sans-serif';
-        x.fillText(t, kx, ky + 1);
+        // 矢印は字の幅の中で片側に寄っているので、見えている形の真ん中を枠の真ん中に合わせる
+        const b = x.measureText(t);
+        x.fillText(
+          t,
+          kx + (b.actualBoundingBoxLeft - b.actualBoundingBoxRight) / 2,
+          ky + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2,
+        );
       }
       x.fillStyle = '#fff';
       x.font = '700 13px "BIZ UDPGothic",sans-serif';
