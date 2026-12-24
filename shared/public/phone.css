@@ -107,16 +107,18 @@ main {
 #go {
   background: #d63d14;
   font-size: 16px;
-  white-space: nowrap;
   padding: 4px;
   min-height: 60px;
   width: 100%;
   max-width: 220px;
 }
+#go,
 #go2 {
   width: 100%;
   max-width: 220px;
   padding: 4px;
+  line-height: 1.35;
+  word-break: keep-all;
 }
 #go.on,
 #go2.on {

@@ -194,10 +194,11 @@
       fly = line && at === 'fly';
     // 真ん中の文字とボタンは、PC が決めて送ってくる。つながるまでは、押すものを出さない
     ['go', 'go2'].forEach((id, i) => {
-      const [t, say] = (line && pc.go?.[i]) || [];
+      const [name = '', say] = (line && pc.go?.[i]) || [],
+        t = name.replace(/を/g, 'を\u200b'); // 長い名前は「を」のあとで折り返す
       go[i] = say;
       $(id).hidden = !say;
-      if ($(id).textContent !== (t || '')) $(id).textContent = t || '';
+      if ($(id).textContent !== t) $(id).textContent = t;
     });
     $('now').textContent = pc.now || '';
     $('b-view').hidden = !fly || paused;
