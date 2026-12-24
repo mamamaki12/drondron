@@ -31,14 +31,7 @@ globalThis.document = {
   getElementById: () => null,
   addEventListener() {},
 };
-for (const name of [
-  'three.min.js',
-  'physics.js',
-  'parts.js',
-  'lessons.js',
-  'world.js',
-  'drones.js',
-])
+for (const name of ['three.min.js', 'physics.js', 'parts.js', 'places.js', 'world.js', 'drones.js'])
   load(name);
 load('model.js');
 load('build.js');

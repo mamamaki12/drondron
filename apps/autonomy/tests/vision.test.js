@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../public/js/physics.js');
-require('../public/js/lessons.js');
+require('../../../shared/public/js/physics.js');
+require('../../../shared/public/js/places.js');
 require('../public/js/targets.js');
 require('../public/js/vision.js');
 

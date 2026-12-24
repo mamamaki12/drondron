@@ -1202,8 +1202,8 @@
     },
     {
       id: 'auto',
-      name: '自律飛行の実験',
-      note: 'GPSとPixhawkを載せた、開発用の10インチ機',
+      name: '開発用の10インチ',
+      note: 'GPSとPixhawkを載せた大きい機体',
       parts: build('x500', 'air2216', 't1045', 'b4s5200', 'air20', 'pix6c', 'none', 'rp1'),
     },
   ];

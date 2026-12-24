@@ -1,3 +1,4 @@
 dist/
-apps/simulator/public/js/three.min.js
-apps/simulator/public/vision/
+**/three.min.js
+**/qrcode.js
+apps/autonomy/public/vision/

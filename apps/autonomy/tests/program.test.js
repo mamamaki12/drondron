@@ -1,13 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('../public/js/physics.js');
-require('../public/js/lessons.js');
+require('../../../shared/public/js/physics.js');
+require('../../../shared/public/js/places.js');
 require('../public/js/program.js');
 
 const { DS } = globalThis;
 const dt = 1 / 500;
 
-// main.js と同じ順番で、プログラムを最後まで動かす
+// flight.js と同じ順番で、プログラムを最後まで動かす
 function fly(src, { craft = 'cam', wind = 0, seed = 1, limit = 300, env = {} } = {}) {
   const sim = new DS.Sim(craft, { wind, windDir: seed * 2.1, seed, ...env });
   sim.mode = 'GPS';

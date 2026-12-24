@@ -15,18 +15,27 @@
   const KEY = { lx: 'A・D', ly: 'W・S', rx: '←・→', ry: '↑・↓' };
   DS.STICKS = MAP;
   DS.FN = { JP, DO, KEY };
-  DS.where = (fn, mode, kb) => {
+  // by は操縦に使っているもの。'kb'（キーボード）、'button'（回転だけボタンのスマホ）、ほかはスティック
+  DS.where = (fn, mode, by) => {
     const k = Object.keys(MAP[mode]).find((k) => MAP[mode][k] === fn);
-    if (kb) return `${JP[fn]}（${KEY[k]}キー）`;
+    if (by === 'button' && fn === 'yaw') return '回転ボタン';
+    if (by === 'kb') return `${JP[fn]}（${KEY[k]}キー）`;
     return `${k[0] === 'l' ? '左' : '右'}スティックの${k[1] === 'x' ? '左右' : '上下'}`;
   };
   const FNK = { T: 'thr', Y: 'yaw', P: 'pit', R: 'rol' }; // {T}=「左スティックの上下」、{t}=「左スティック」
-  DS.fillHow = (t, mode, kb) =>
+  DS.fillHow = (t, mode, by) =>
     t
       .replace(/\{([TYPR])\}/gi, (_, c) => {
-        const w = DS.where(FNK[c.toUpperCase()], mode, kb);
-        return c > 'Z' && !kb ? w.slice(0, 6) : w;
+        const w = DS.where(FNK[c.toUpperCase()], mode, by);
+        return c > 'Z' && by !== 'kb' ? w.slice(0, 6) : w;
       })
+      // スティックを倒す言い方を、ボタンを押す言い方に替える
+      .replace(/回転ボタンを([左右])へ倒して/g, '$1の回転ボタンを押して')
+      .replace(/回転ボタンを([左右])へ。/g, '$1の回転ボタンも押します。')
+      .replace(
+        /回転ボタンを(?:一定の倒し量のまま保ち|止めずに一定に入れ続け)/g,
+        '回転ボタンを押し続け',
+      )
       .replace(/([左右]スティック)の(上下|左右)([とや])\1の(上下|左右)/g, '$1');
 
   DS.Input = class {
@@ -37,6 +46,8 @@
       this.held = { thr: 0, yaw: 0, pit: 0, rol: 0 };
       this.dir = {};
       this.touch = { lx: 0, ly: 0, rx: 0, ry: 0 };
+      this.phone = { ...this.touch }; // スマホのコントローラーのスティック（つなぐ画面が差し替える）
+      this.turn = false; // スマホで、回転を左右のボタンにしているか
       this.span = 0.36; // 真ん中から、いっぱいに倒した所まで（スティックの幅を1とする）
       this.down = { l: null, r: null };
       this.src = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb';
@@ -200,9 +211,9 @@
           const h = { lx: db(a[0]), ly: db(-a[1]), rx: db(a[2] ?? 0), ry: db(-(a[3] ?? 0)) };
           for (const k in m) f[m[k]] = clamp(h[k], -1, 1);
         }
-      } else if (this.src === 'touch') {
+      } else if (this.finger) {
         for (const k in m) {
-          const v = this.touch[k];
+          const v = this.finger[k];
           f[m[k]] = Math.abs(v) < 0.06 ? 0 : (v - Math.sign(v) * 0.06) / 0.94;
         }
         // 親指で上下に動かすと左右にも少しずれる。機首が勝手に回らないよう、小さいほうの向きを弱める
@@ -227,14 +238,22 @@
       return o;
     } // 舵 → スティックの見た目の位置
     shown(f) {
-      return this.src === 'touch' ? this.touch : this.raw(f);
+      return this.finger || this.raw(f);
     } // 画面に描く白い丸の位置。タッチのときは指の位置そのもの
     ring(f) {
       const o = this.raw(f);
-      if (this.src === 'touch')
+      if (this.finger)
         for (const k in o) o[k] = Math.abs(o[k]) < 0.02 ? 0 : o[k] * 0.94 + Math.sign(o[k]) * 0.06;
       return o;
     } // 黄色い輪（お手本）の位置
+    // 指で動かしているスティックの位置（画面か、スマホ）。ほかの操作なら null
+    get finger() {
+      return { touch: this.touch, phone: this.phone }[this.src] || null;
+    }
+    // 操作の説明の言い方（DS.fillHow に渡す）
+    get by() {
+      return this.src === 'phone' ? (this.turn ? 'button' : '') : this.src;
+    }
     get springless() {
       const r = this.src === 'gp' && this.rc();
       return !!(r && r.free);

@@ -1,4 +1,4 @@
-// 景色：河川敷の教習場。画像ファイルは使わず、模様はすべてその場で描く。
+// 景色：河川敷の飛行場。画像ファイルは使わず、模様はすべてその場で描く。
 (function () {
   const DS = window.DS,
     T = THREE,
@@ -350,7 +350,7 @@
       this.scene.add(mesh);
     }
     pad() {
-      // 舗装のコート。線と区画は教習ごとに描き直す
+      // 舗装のコート。線と区画はコースごとに描き直す
       this.pc = canvas(2184, 1680, () => {});
       this.pt = tex(this.pc);
       const a = canvas(546, 420, (x, w, h) => {
@@ -1188,7 +1188,7 @@
         { x: t.x, z: t.z, r: 1.15, y0: 5, y1: 9.8, name: '火の見やぐら' },
         { x: t.x, z: t.z, r: 1.6, y0: 9.8, y1: 13, name: '火の見やぐら' },
       );
-      // 教習所の建物とコンテナ
+      // 建物とコンテナ
       const wall = canvas(256, 256, (x, w) => {
           x.fillStyle = '#dfe1dd';
           x.fillRect(0, 0, w, w);
@@ -1200,7 +1200,7 @@
         W2 = std('#fff', 0.6, { map: tex(wall, [5, 1]), metalness: 0.1 }),
         hx = -27,
         hz = 21;
-      this.box(W2, hx, 1.6, hz, 14, 3.2, 7, 0, '教習所');
+      this.box(W2, hx, 1.6, hz, 14, 3.2, 7, 0, DS.SITE.house);
       const rs = new T.Shape([new T.Vector2(-4, 0), new T.Vector2(4, 0), new T.Vector2(0, 1.7)]),
         rg = new T.ExtrudeGeometry(rs, { depth: 15, bevelEnabled: false });
       rg.rotateY(PI / 2);
@@ -1210,8 +1210,8 @@
       rf.castShadow = true;
       S.add(rf);
       this.boxes.push(
-        DS.box(hx, 3.7, hz, 15, 1, 5, 0, '教習所の屋根'),
-        DS.box(hx, 4.5, hz, 15, 0.7, 1.8, 0, '教習所の屋根'),
+        DS.box(hx, 3.7, hz, 15, 1, 5, 0, DS.SITE.house + 'の屋根'),
+        DS.box(hx, 4.5, hz, 15, 0.7, 1.8, 0, DS.SITE.house + 'の屋根'),
       );
       const glass = std('#1e2c38', 0.08, { metalness: 0.6, envMapIntensity: 1.4 });
       for (const x of [-5, -2.2, 3.2, 5.6]) {
@@ -1226,7 +1226,7 @@
         x.font = 'bold 104px "BIZ UDPGothic",sans-serif';
         x.textAlign = 'center';
         x.textBaseline = 'middle';
-        x.fillText('ドローン教習場', w / 2, h / 2 + 6);
+        x.fillText(DS.SITE.sign, w / 2, h / 2 + 6);
       });
       this.sign = sg;
       const sm = this.box(
