@@ -108,6 +108,50 @@ test('velocity は、書いた速さで飛び続ける', () => {
   near(+r.out[1], 1, 0.2, '上がった高さ');
 });
 
+test('motors は、自動の制御を通さずに4つの出力を決める', () => {
+  // 浮かない強さにして、地面の上で比べる。0 より小さい値と 100 より大きい値は端にそろえる
+  const r = run('drone.motors(20, 21, 22, 23)\nimport time\ntime.sleep(1)\nprint(drone.output)');
+  assert.equal(r.over.error, null);
+  assert.deepEqual(
+    JSON.parse(r.out[0]).map((v) => Math.round(v)),
+    [20, 21, 22, 23],
+  );
+  assert.ok(r.sim.landed, '浮いている');
+  const c = run('import time\ndrone.motors(-5, 0, 0, 0)\ntime.sleep(0.5)\nprint(drone.output[0])');
+  assert.equal(c.out[0], '0');
+});
+
+test('motors で左右の出力に差をつけると、弱いほうへ傾く', () => {
+  const at = (motors, value) =>
+    +fly(
+      `import time\ndrone.takeoff(5)\ndrone.motors(${motors})\ntime.sleep(0.2)\nprint(drone.${value})`,
+    ).out[0];
+  assert.ok(at('50, 45, 50, 45', 'roll') > 1, '左が強いと、右が下がる');
+  assert.ok(at('50, 50, 45, 45', 'pitch') > 1, '前が強いと、機首が上がる');
+  assert.ok(at('45, 55, 55, 45', 'turn_rate') > 1, '右前と左後ろが強いと、右に回る');
+});
+
+test('motors のあとに自動の命令を呼ぶと、制御に戻って飛べる', () => {
+  for (const back of ['hover(3)', 'velocity(forward=1)\nimport time\ntime.sleep(3)', 'up(1)']) {
+    const r = fly(
+      `import time\ndrone.takeoff(4)\ndrone.motors(55, 50, 50, 50)\ntime.sleep(0.3)\ndrone.${back}\nprint(drone.roll, drone.pitch, drone.height)\ndrone.goto(0, 0)\ndrone.land()`,
+    );
+    assert.equal(r.over.error, null, `${back}：${r.over.error}`);
+    assert.ok(!r.sim.crashed && r.sim.landed && !r.sim.direct, back);
+  }
+  // 途中で終わっても、直接の指定は残らない
+  assert.equal(fly('drone.takeoff(2)\ndrone.motors(50, 50, 50, 50)').sim.direct, null);
+});
+
+test('motors だけで浮いて、下りたあとに land で止められる', () => {
+  const r = fly(
+    'import time\ndrone.motors(55, 55, 55, 55)\ntime.sleep(0.2)\nprint(drone.height)\ndrone.motors(30, 30, 30, 30)\ntime.sleep(0.6)\ndrone.land()',
+  );
+  assert.equal(r.over.error, null);
+  assert.ok(+r.out[0] > 0.01, `浮いた高さ ${r.out[0]}`);
+  assert.ok(!r.sim.armed && !r.sim.crashed, '止まっていない');
+});
+
 test('物理演算で動く：機体は傾いて加速し、瞬間移動しない', () => {
   const sim = fly('drone.takeoff(2)').sim;
   const program = new DS.Program('drone.takeoff(2)\ndrone.forward(10, speed=5)', sim);
@@ -201,6 +245,8 @@ test('まちがいは、行番号と直し方を出して止まる', () => {
     ['def f():\n    f()\nf()', 2, /深すぎます/],
     ['a = [1]\nprint(a[3])', 2, /0 から数えます/],
     ['drone.x = 3', 1, /書きかえられません/],
+    ['drone.motors(50, 50, 50)', 1, /右後ろが必要/],
+    ['drone.motors("a", 50, 50, 50)', 1, /左前 には数が必要/],
   ]) {
     const r = fly(src, { limit: 30 });
     assert.ok(r.over && r.over.error, `止まらない：${src}`);

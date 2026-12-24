@@ -590,6 +590,83 @@ td {
   border-radius: 8px;
   display: block;
 }
+#ms {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+#ms #map {
+  flex: none;
+}
+/* 4つのモーターの出力。機体を上から見た並び */
+#hud #mot {
+  display: grid;
+  grid-template: auto 1fr 1fr / 1fr 1fr;
+  gap: 5px 10px;
+  width: 170px;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  line-height: 1.2;
+}
+#hud #mot:disabled {
+  cursor: default;
+}
+#hud #mot:disabled:hover {
+  background: var(--hud);
+}
+#mot em {
+  grid-column: 1 / -1;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: #c9d6ec;
+  white-space: nowrap;
+}
+#mot span {
+  align-self: end;
+}
+#mot small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+#mot b {
+  font: 700 18px/1.2 var(--num);
+}
+#mot i {
+  position: relative;
+  display: block;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.22);
+}
+#mot u {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #fff;
+}
+/* 弱めたモーター：黄色にして、制御が出そうとしている出力を縦の線で示す */
+#mot s {
+  display: none;
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 11px;
+  margin-left: -1px;
+  background: #fff;
+}
+#mot .weak {
+  color: #ffc61a;
+}
+#mot .weak u {
+  background: #ffc61a;
+}
+#mot .weak s {
+  display: block;
+}
 #tr {
   position: absolute;
   right: max(12px, env(safe-area-inset-right));
@@ -724,6 +801,30 @@ td {
   width: min(460px, 100%);
   display: grid;
   gap: 14px;
+}
+#tune > div {
+  width: min(460px, 100%);
+}
+#tu-m {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  margin: 12px 0;
+}
+#tu-m span {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+#tu-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+#tu-b .b {
+  flex: 1 1 150px;
+  padding-inline: 10px;
 }
 #keys {
   display: grid;
@@ -934,7 +1035,8 @@ td {
     width: var(--s);
     height: var(--s);
   }
-  #hud #tl {
+  #hud #tl,
+  #ms {
     display: contents;
   }
   #card {
@@ -994,6 +1096,23 @@ td {
     right: auto;
     top: auto;
   }
+  #hud #mot {
+    grid-area: 3 / 2;
+    justify-self: end;
+    width: 128px;
+    grid-template-rows: 1fr 1fr;
+    gap: 5px 8px;
+    padding: 6px 8px;
+  }
+  #mot em {
+    display: none;
+  }
+  #mot small {
+    font-size: 11px;
+  }
+  #mot b {
+    font-size: 15px;
+  }
   #pip span {
     display: none;
   }
@@ -1052,6 +1171,10 @@ td {
   #pip {
     grid-area: 1 / 2 / 4 / 3;
     width: 84px;
+  }
+  #hud #mot {
+    grid-area: 1 / 2 / 4 / 3;
+    width: 124px;
   }
   #pip {
     width: 108px;

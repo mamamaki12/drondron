@@ -705,9 +705,10 @@
       p.flying(l);
       return p.turn(p.tg.yaw + s * num(a, l, name) * D2R, s * a * D2R);
     });
+  const pct = (v) => clamp(v, 0, 100) / 100;
   const DRONE = {
     takeoff: N('drone.takeoff', [['高さ', 1.5]], ([h], l, p) => p.takeoff(num(h, l, 'takeoff'), l)),
-    land: N('drone.land', [], (a, l, p) => (p.flying(l), p.land())),
+    land: N('drone.land', [], (a, l, p) => (p.s.direct || p.flying(l), p.land())),
     forward: move('forward', 1, 0),
     back: move('back', -1, 0),
     right: move('right', 0, 1),
@@ -746,9 +747,16 @@
         if (hyp(f, r) > VMAX) fail(`水平の速さは、秒速${VMAX}mまでです`, l);
         if (Math.abs(u) > 2) fail('up は、-2〜2（秒速m）の間にします', l);
         if (Math.abs(w) > 90) fail('turn は、-90〜90（1秒に回る角度）の間にします', l);
+        p.s.release();
         p.vel = { f, r, u, w: w * D2R };
         return null;
       },
+    ),
+    motors: N('drone.motors', [['左前'], ['右前'], ['左後ろ'], ['右後ろ']], (a, l, p) =>
+      p.motors(
+        a.map((v, i) => pct(num(v, l, DS.MOTORS[i].name))),
+        l,
+      ),
     ),
     speed: N('drone.speed', [['速さ']], ([v], l, p) => ((p.speed = p.checkSpeed(v, l)), null)),
     hover: N('drone.hover', [['秒']], ([s], l, p) => {
@@ -765,6 +773,14 @@
     height: (p) => p.alt,
     heading: (p) => (((p.s.yaw / D2R) % 360) + 360) % 360,
     battery: (p) => p.s.soc * 100,
+    // 傾き（度）と、その変わる速さ（度/秒）。右が下がる・機首が上がる・右に回るほうが正
+    roll: (p) => Math.atan2(-DS.rot(p.s.q, 1, 0, 0)[1], p.s.up[1]) / D2R,
+    pitch: (p) => Math.asin(clamp(DS.rot(p.s.q, 0, 0, -1)[1], -1, 1)) / D2R,
+    roll_rate: (p) => -p.s.w[2] / D2R,
+    pitch_rate: (p) => p.s.w[0] / D2R,
+    turn_rate: (p) => -p.s.w[1] / D2R,
+    climb: (p) => p.s.v[1],
+    output: (p) => DS.MOTORS.map((m) => p.s.output[m.i] * 100),
   };
 
   const near = (w, list) => {
@@ -830,6 +846,7 @@
         line: e ? e.line || this.line : 0,
         flying: this.s.armed && !this.s.landed,
       };
+      this.s.release();
     }
 
     // 0.02秒ごとに呼ぶ
@@ -858,6 +875,10 @@
       const s = this.s,
         v = this.vel;
       if (!s.armed || !this.tg) return { thr: 0, yaw: 0, pit: 0, rol: 0 };
+      if (s.direct) {
+        this.tg = this.here();
+        return { thr: 0, yaw: 0, pit: 0, rol: 0 };
+      }
       if (!v) return DS.coach(s, this.tg, this.mem, dt);
       const t = this.tg,
         [fx, fz] = this.dir(v.f, v.r, s.yaw);
@@ -884,7 +905,9 @@
 
     // -- 命令の中身。待つものは、終わったら true を返す関数を waiting に入れる --
     wait(sec) {
-      let t = 0;
+      // 待ち始めたコマも0.02秒と数えるので、実際は0.02秒短い。出力を直接決めている間は、
+      // 0.02秒ごとのくり返しが1コマに何回も進まないよう、次のコマから数える
+      let t = this.s.direct ? -0.02 : 0;
       this.waiting = (dt) => (t += dt) >= sec - 1e-9;
       return null;
     }
@@ -897,13 +920,17 @@
       if (!this.s.armed || this.s.landed || !this.tg)
         fail('まだ飛んでいません。先に drone.takeoff() で離陸します', line);
     }
-    // velocity で飛んでいたら、今の場所で止まる目標に切りかえる
+    // velocity か motors で飛んでいたら、今の場所で止まる目標に切りかえる
     hold() {
-      if (!this.vel) return;
+      if (!this.vel && !this.s.direct) return;
       this.vel = null;
+      this.s.release();
+      this.tg = this.here();
+    }
+    here() {
       const s = this.s,
         k = Math.min(1.2, 0.3 + s.hspeed * 0.12);
-      this.tg = this.aim({
+      return this.aim({
         x: s.p[0] + s.v[0] * k,
         z: s.p[2] + s.v[2] * k,
         y: Math.max(LOW, this.alt) + this.home,
@@ -912,6 +939,18 @@
     }
     aim(o) {
       return Object.assign({ x: 0, y: 0, z: 0, yaw: 0, v: this.speed, vu: 1, vd: 0.8 }, this.tg, o);
+    }
+    // 4つの出力を直接決める。次に motors か、ほかの飛ぶ命令を呼ぶまで続く
+    motors(v, line) {
+      const s = this.s;
+      if (!s.armed) s.arm();
+      if (!s.armed) fail('モーターを始動できません', line);
+      this.vel = null;
+      this.mem = {};
+      s.direct = [0, 0, 0, 0];
+      DS.MOTORS.forEach((m, k) => (s.direct[m.i] = v[k]));
+      this.tg = this.here();
+      return null;
     }
     checkSpeed(v, line) {
       v = num(v, line, 'speed');
@@ -945,6 +984,7 @@
       if (h < 0.5 || h > HIGH) fail(`離陸の高さは、0.5〜${HIGH}m の間にします`, line);
       this.vel = null;
       this.mem = {};
+      s.release();
       s.arm();
       if (!s.armed) fail('モーターを始動できません', line);
       this.tg = null;
@@ -968,7 +1008,7 @@
     }
     go(to, v, line) {
       if (v !== null) v = this.checkSpeed(v, line);
-      const was = this.vel;
+      const was = this.vel || this.s.direct;
       this.hold();
       // velocity の直後は、止まる位置から数え直す
       if (was) {
@@ -1029,7 +1069,10 @@
     attr(o, name, line) {
       if (o === DRONE) {
         if (has(DRONE, name)) return DRONE[name];
-        if (has(SENSOR, name)) return +SENSOR[name](this).toFixed(3);
+        if (has(SENSOR, name)) {
+          const v = SENSOR[name](this);
+          return Array.isArray(v) ? v.map((x) => +x.toFixed(3)) : +v.toFixed(3);
+        }
         const n = near(name, [...Object.keys(DRONE), ...Object.keys(SENSOR)]);
         fail(`drone.${name} という命令はありません${n ? `。drone.${n} のことですか` : ''}`, line);
       }
@@ -1282,6 +1325,15 @@
     [
       'print(drone.height)',
       '今の高さを出す。x（右）・y（奥）・heading（北が0度の向き）・battery（%）も読める',
+    ],
+    [
+      'drone.motors(45, 45, 45, 45)',
+      '左前・右前・左後ろ・右後ろのモーターの出力（0〜100%）を直接決める。水平を保つ制御は止まり、次の命令まで同じ出力が続く。hover や goto で自動に戻る',
+    ],
+    ['print(drone.output)', '4つのモーターの今の出力（%）を、左前・右前・左後ろ・右後ろの順に出す'],
+    [
+      'print(drone.roll, drone.pitch)',
+      '傾きの角度。右が下がると roll、機首が上がると pitch が正。傾く速さは roll_rate・pitch_rate、回る速さは turn_rate（度/秒）、上がる速さは climb（m/秒）',
     ],
   ];
   // group は選ぶときの見出し。1つ目が、はじめて開いたときに入っている
@@ -1580,6 +1632,47 @@ for x, y, h, deg in gates:
 
 drone.goto(drone.x, drone.y, 6)
 drone.goto(0, 0, speed=6)
+drone.land()
+`,
+    },
+    {
+      group: 'モーターを直接動かす',
+      name: '4つの出力で水平を保つ',
+      src: `# 自動の制御を使わず、4つのモーターの出力を自分で決めて浮く
+# 傾いたら反対側を強くする。これを1秒に50回くり返す
+import time
+
+goal = 2       # 保つ高さ（m）
+tilt = 0       # 3 にすると、右に傾いて右へ動く
+
+drone.takeoff(goal)
+# 浮いているときの4つの平均を、基準の力にする
+power = sum(drone.output) / 4
+
+for i in range(300):
+    # 高さ：低ければ足し、上がりすぎていれば引く
+    up = (goal - drone.height) - drone.climb
+    power += up * 0.3
+    base = power + up * 10
+
+    # 傾き：ずれの大きさと、傾く速さの両方を打ち消す
+    roll = (tilt - drone.roll) * 0.05 - drone.roll_rate * 0.02
+    pitch = -drone.pitch * 0.05 - drone.pitch_rate * 0.02
+    turn = -drone.turn_rate * 0.1
+
+    left_front = base + roll + pitch - turn
+    right_front = base - roll + pitch + turn
+    left_back = base + roll - pitch + turn
+    right_back = base - roll - pitch - turn
+    drone.motors(left_front, right_front, left_back, right_back)
+    time.sleep(0.02)
+
+print("4つの出力", drone.output)
+print(f"傾き {drone.roll:.1f}度 高さ {drone.height:.1f}m")
+
+# hover を呼ぶと、自動の制御に戻る
+drone.hover(1)
+drone.goto(0, 0)
 drone.land()
 `,
     },

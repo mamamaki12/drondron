@@ -104,7 +104,10 @@
           <div id="bar"><i></i></div>
         </div>
         <div id="msg" role="status"></div>
-        <canvas id="map" aria-label="真上から見た位置"></canvas>
+        <div id="ms">
+          <canvas id="map" aria-label="真上から見た位置"></canvas>
+          <button type="button" id="mot"></button>
+        </div>
       </div>
       <div id="tr">
         <button id="bm"></button><button id="bv"></button><button id="bp"></button
@@ -224,6 +227,7 @@
         <button class="b" id="p-go">続ける</button
         ><button class="b s" id="p-re">最初からやり直す</button
         ><button class="b s" id="p-pip"></button><button class="b s" id="p-mode"></button
+        ><button class="b s" id="p-mot">モーターの調整</button
         ><button class="b s" id="p-snd">音：中</button
         ><button class="b s" id="p-ex">教習の一覧へ戻る</button>
         <div id="keys">
@@ -232,6 +236,21 @@
           ><span>一緒に押すと、いっぱいに倒す</span><b>Enter</b><span>モーター始動・停止</span
           ><b>C</b><span>視点を変える</span><b>V</b><span>小窓を変える</span><b>[ ]</b
           ><span>カメラの角度</span><b>R</b><span>やり直す</span><b>P</b><span>一時停止・再開</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="tune" hidden>
+      <div role="dialog" aria-labelledby="tu-t">
+        <h2 id="tu-t">モーターの調整</h2>
+        <p class="note">
+          下げたモーターは弱くなります。0%は故障（停止）です。少し弱めたときは、自動の制御が指示を強めて水平を保とうとします。弱めすぎると、回りながら落ちます。
+        </p>
+        <div id="tu-m"></div>
+        <p class="note">教習の一覧に戻ると、すべて100%に戻ります。</p>
+        <div id="tu-b">
+          <button class="b" id="tu-go">続ける</button
+          ><button class="b s" id="tu-all">すべて100%に戻す</button>
         </div>
       </div>
     </div>

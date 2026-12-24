@@ -160,7 +160,7 @@
     seed = 1;
   const VIEWS = { los: '目視', chase: '追従', fpv: '機体カメラ', top: '真上' },
     PIPS = { zoom: '拡大', cam: '機体カメラ', off: 'なし' },
-    SUBS = { map: '地図', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
+    SUBS = { map: '地図', mot: 'モーター', ...PIPS }; // スマホでは、地図と小窓のどれか1つだけを出す
   const mkSim = (craft, wind, l) => {
     const s = new DS.Sim(craft, {
       wind,
@@ -206,6 +206,8 @@
     trail = [];
   }
   function start(l, asDemo, asProg) {
+    // 弱めたモーターは、同じ自由飛行をやり直す間だけ残す。教習には持ち込まない
+    const eff = st === 'fly' && l === L && l.free ? sim.eff : null;
     L = l;
     if (prog) progEnd('');
     demo = !!asDemo;
@@ -214,6 +216,7 @@
     sim = mkSim(k, windOf(l), l);
     sim.mode = modeOf(l);
     sim.speed = speedOf(l);
+    if (eff) sim.eff = eff;
     show(k);
     run = new DS.Run(l, sim, seed);
     mem = {};
@@ -276,6 +279,7 @@
       o = p.over || {},
       air = sim.armed && !sim.landed;
     prog = null;
+    sim.release();
     caught = !(air && input.springless);
     sticks = { thr: 0, yaw: 0, pit: 0, rol: 0 };
     run.p.aim = null;
@@ -317,6 +321,7 @@
     if (st !== 'fly' && st !== 'replay') return;
     paused = v;
     $('pause').hidden = !v;
+    $('tune').hidden = true;
     if (v) {
       snd.quiet();
       sndName();
@@ -326,6 +331,65 @@
       snd.start();
     }
   };
+  // モーターを1つずつ弱める画面。自由飛行だけで使う
+  const tunable = () => st === 'fly' && !!L.free;
+  const tune = () => {
+    if (!tunable()) return;
+    pause(true);
+    $('pause').hidden = true;
+    $('tune').hidden = false;
+    tuneShow();
+    $('tu-go').focus();
+  };
+  const tuneShow = () =>
+    DS.MOTORS.forEach((m, k) => {
+      const v = Math.round(sim.eff[m.i] * 100);
+      $('tu-' + k).value = v;
+      $('tv-' + k).textContent = v ? v + '%' : '停止';
+    });
+  $('tu-m').innerHTML = DS.MOTORS.map(
+    (m, k) =>
+      `<label><span>${m.name}<b id="tv-${k}"></b></span><input type="range" id="tu-${k}" min="0" max="100" step="5" /></label>`,
+  ).join('');
+  $('tu-m').oninput = (e) => {
+    sim.eff[DS.MOTORS[+e.target.id.slice(3)].i] = e.target.value / 100;
+    tuneShow();
+  };
+  $('tu-all').onclick = () => {
+    sim.eff.fill(1);
+    tuneShow();
+  };
+  $('tu-go').onclick = () => pause(false);
+  $('mot').onclick = $('p-mot').onclick = tune;
+  // 4つの出力。機体を上から見た並びで出す
+  $('mot').innerHTML =
+    '<em>モーターの出力 %</em>' +
+    DS.MOTORS.map((m) => `<span><small>${m.name}</small><b></b><i><u></u><s></s></i></span>`).join(
+      '',
+    );
+  const motCells = [...$('mot').querySelectorAll('span')].map((e) => ({
+    e,
+    n: e.querySelector('b'),
+    bar: e.querySelector('u'),
+    want: e.querySelector('s'),
+    name: e.querySelector('small'),
+  }));
+  function motDraw() {
+    if ($('mot').hidden) return;
+    const o = sim.output;
+    DS.MOTORS.forEach((m, k) => {
+      const c = motCells[k],
+        v = Math.round(clamp(o[m.i], 0, 1) * 100),
+        e = Math.round(sim.eff[m.i] * 100),
+        weak = e < 100,
+        name = m.name + (weak ? (e ? ` 弱${e}` : ' 停止') : '');
+      if (c.n.textContent !== String(v)) c.n.textContent = v;
+      if (c.name.textContent !== name) c.name.textContent = name;
+      c.bar.style.width = v + '%';
+      c.want.style.left = clamp(sim.want[m.i], 0, 1) * 100 + '%';
+      c.e.classList.toggle('weak', weak);
+    });
+  }
   const VOL = ['なし', '小', '中', '大'],
     sndName = () => {
       $('p-snd').textContent = '音：' + VOL[set.vol];
@@ -1327,6 +1391,7 @@
     }
     att();
     mapDraw();
+    motDraw();
   }
   const labels = () => {
     $('bv').innerHTML = '<span>視点：</span>' + VIEWS[view];
@@ -1340,6 +1405,16 @@
     $('bp').hidden = !!L.vision || (lite.matches && st !== 'replay');
     if (lite.matches) $('bp').innerHTML = '<span>小窓：</span>' + SUBS[set.sub];
     $('map').hidden = lite.matches && (L.vision ? view !== 'fpv' : set.sub !== 'map');
+    $('mot').hidden = lite.matches && (!!L.vision || set.sub !== 'mot');
+    $('mot').disabled = !tunable();
+    $('mot').setAttribute(
+      'aria-label',
+      tunable() ? 'モーターの出力。押すと調整' : 'モーターの出力',
+    );
+    $('mot').firstElementChild.textContent = tunable()
+      ? 'モーター %（押すと調整）'
+      : 'モーターの出力 %';
+    $('p-mot').hidden = !tunable();
     $('p-pip').textContent = '小窓：' + (L.vision ? PIPS.cam : SUBS[set.sub]);
     $('p-pip').disabled = !!L.vision;
     $('p-mode').textContent = '飛行モード：' + DS.MODES[sim.mode].name;
