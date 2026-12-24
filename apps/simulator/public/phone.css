@@ -1,0 +1,258 @@
+/* スマホのコントローラー。画面を見ずに操縦できるよう、指を置いた所がスティックの真ん中になる */
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #0f1b33;
+  color: #fff;
+  font:
+    700 14px/1.4 'Hiragino Sans',
+    'Noto Sans JP',
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+p,
+h1,
+ul {
+  margin: 0;
+}
+button {
+  border: 0;
+  border-radius: 8px;
+  background: #26375c;
+  color: #fff;
+  font: inherit;
+  min-height: 44px;
+  padding: 4px 12px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button.on {
+  background: #fff;
+  color: #14233f;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+#st::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #ffc61a;
+}
+#st.ok::before {
+  background: #5fd38a;
+}
+#ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+main {
+  display: grid;
+  grid-template: 'l m r' minmax(0, 1fr) / minmax(0, 1fr) minmax(96px, 0.5fr) minmax(0, 1fr);
+  gap: 8px;
+}
+#l {
+  grid-area: l;
+}
+#r {
+  grid-area: r;
+}
+#mid {
+  grid-area: m;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+#now {
+  color: #c9d6ec;
+  font-size: 13px;
+}
+#go {
+  background: #d63d14;
+  font-size: 17px;
+  min-height: 60px;
+  width: 100%;
+  max-width: 220px;
+}
+#go.on {
+  background: #fff;
+}
+.side {
+  display: grid;
+  gap: 8px;
+}
+.side.split {
+  grid-template-columns: minmax(64px, 0.62fr) minmax(0, 1fr) minmax(64px, 0.62fr);
+}
+.stick {
+  position: relative;
+  border-radius: 14px;
+  background: #1a2947;
+  touch-action: none;
+}
+.stick span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 8px;
+  color: #c9d6ec;
+  font-size: 13px;
+  pointer-events: none;
+}
+.u {
+  place-items: start center;
+}
+.d {
+  place-items: end center;
+}
+.w {
+  place-items: center start;
+}
+.e {
+  place-items: center end;
+}
+/* --r は、真ん中からいっぱいに倒した所まで（pad.js が決める） */
+.base {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.split .base {
+  width: 56px;
+  margin-left: -28px;
+  border-radius: 28px;
+}
+.base i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  background: #fff;
+}
+.stick.on .base i {
+  background: #ff6d42;
+}
+.turn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.turn svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#card {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: #0f1b33;
+}
+#card div {
+  max-width: 520px;
+}
+#card h1 {
+  font-size: 19px;
+  line-height: 1.45;
+}
+#card ul {
+  margin: 10px 0 0;
+  padding-left: 1.2em;
+  font-weight: 400;
+  line-height: 1.6;
+}
+#card button {
+  margin-top: 14px;
+  background: #d63d14;
+  padding: 4px 22px;
+}
+@media (orientation: portrait) {
+  main {
+    grid-template: 'm m' auto 'l r' minmax(0, 1fr) / 1fr 1fr;
+  }
+  #mid {
+    min-height: 100px;
+  }
+  .side {
+    max-height: 420px;
+    align-self: end;
+    height: 100%;
+  }
+  /* 幅がせまいので、回転のボタンはスティックの上に並べる */
+  .side.split {
+    grid-template: 76px minmax(0, 1fr) / 1fr 1fr;
+  }
+  .side.split .stick {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}
+@media (max-height: 300px) {
+  button {
+    min-height: 38px;
+  }
+  #go {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  .turn {
+    min-height: 44px;
+  }
+}
