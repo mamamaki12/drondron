@@ -478,7 +478,7 @@
         if (prog.over) progEnd();
       }
       if (prog) {
-        run.p.aim = prog.vel || !prog.tg ? null : prog.tg;
+        run.p.aim = prog.vel || sim.direct || !prog.tg ? null : prog.tg;
         s = sticks = prog.sticks(DT);
       } else if (demo) {
         s = DS.coach(sim, guide, mem, DT);
