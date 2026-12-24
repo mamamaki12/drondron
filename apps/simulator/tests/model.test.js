@@ -92,14 +92,13 @@ function reach(s, at, limit) {
   return Math.abs(turn) > Math.PI ? 0 : best;
 }
 
-// 太い線（電源など）どうしが重なっているところ
+// 線どうしが重なっているところ。束ねて並べる細い線（モーターの3本、電池の充電用）どうしは見ない
 const crossed = (wires) =>
   wires.flatMap((a, i) =>
     wires
       .slice(i + 1)
       .filter(
-        (b) =>
-          a.r >= 1 && b.r >= 1 && a.mid.some((p) => b.mid.some((q) => p.distanceTo(q) < a.r + b.r)),
+        (b) => a.r + b.r > 1.7 && a.mid.some((p) => b.mid.some((q) => p.distanceTo(q) < a.r + b.r)),
       )
       .map((b) => [a.ends[0], b.ends[0]].map((p) => p.toArray().map((v) => +v.toFixed(1)))),
   );
