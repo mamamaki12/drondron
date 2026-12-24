@@ -616,12 +616,13 @@
 
   // ---- プロペラ ----
   // ねじれは公表のピッチどおり（1回転で進む距離から角度を出す）。断面は、厚みと反りのある翼形
-  function blade(R, pitch, wide, dir) {
+  // 根元は軸の筒（半径 hr・高さ hh）の中から出し、モーターの上では筒の高さに収める
+  function blade(R, pitch, wide, dir, hr, hh) {
     const n = 26,
       m = 14,
       pos = [],
       ix = [],
-      root = R * 0.07;
+      root = min(R * 0.07, hr - 0.6);
     for (let i = 0; i <= n; i++) {
       const t = (i / n) ** 0.92,
         r = root + (R - root) * t,
@@ -633,14 +634,17 @@
         c = R * wide * f * tip,
         a = min(0.72, Math.atan((pitch * 25.4) / (2 * PI * r))),
         th = max(0.55, c * (0.17 - 0.1 * t)) * (0.35 + 0.65 * tip),
-        back = R * 0.07 * t * t;
+        back = R * 0.07 * t * t,
+        low = 0.62 * c * sin(a), // 後縁の下がり
+        // 半径19mm（いちばん大きいモーター）までは筒の高さ、その先はなだらかに戻す
+        flat = (1 + (low / (hh / 2 + max(0, r - 19) * 0.16)) ** 4) ** -0.25;
       for (let j = 0; j < m; j++) {
         const q = (j / m) * 2 * PI,
           u = (1 - cos(q)) / 2, // 0 が前縁、1 が後縁
           half = 1.4845 * sqrt(u) - 0.63 * u - 1.758 * u * u + 1.4215 * u ** 3 - 0.5075 * u ** 4,
           y = (q <= PI ? 1 : -1) * half * th + 4 * 0.055 * c * u * (1 - u),
           z = (u - 0.38) * c;
-        pos.push(r, y * cos(a) - z * sin(a), (z * cos(a) + y * sin(a) + back) * dir);
+        pos.push(r, (y * cos(a) - z * sin(a)) * flat, (z * cos(a) + y * sin(a) + back) * dir);
       }
     }
     for (let i = 0; i < n; i++)
@@ -678,7 +682,7 @@
       k = new Kit(bl),
       s = new Kit(g);
     for (let i = 0; i < p.n; i++)
-      k.add(mat, blade(R, p.p, air ? 0.2 : p.n === 2 ? 0.2 : 0.235, dir), 0, 0, 0, [
+      k.add(mat, blade(R, p.p, air ? 0.2 : p.n === 2 ? 0.2 : 0.235, dir, hr, hh), 0, 0, 0, [
         0,
         (i / p.n) * 2 * PI,
         0,
@@ -745,14 +749,15 @@
     k.at(0, y + 1.6, 0, null, () => parts(s / 37, m));
   }
   const escParts = (k) => (f, m) => {
+    const n = f < 0.9 ? 4 : 6; // 小さい基板は、角のねじを避けて減らす
     for (const sx of [-1, 1])
-      for (let i = 0; i < 6; i++)
+      for (let i = 0; i < n; i++)
         k.add(
           m.chip,
           new T.BoxGeometry(4.6 * f, 1, 3.7 * f),
           sx * 11.2 * f,
           0.5,
-          (i - 2.5) * 4.4 * f,
+          (i - (n - 1) / 2) * 4.4 * f,
         );
     for (const z of [-6, 6]) k.add(m.chip, new T.BoxGeometry(5 * f, 0.9, 5 * f), 0, 0.45, z * f);
     for (let i = 0; i < 6; i++)
@@ -1132,6 +1137,10 @@
         sz = 0, // ベルトの位置
         sw = min(18, 2 * (zs - 10)),
         lid = body(front + 3, rear);
+      // 筒のガードの上の面。GPSと電源のコネクターは、これより上に置く
+      const wall = Gu.h > 0.015 ? seat + 3.6 + Gu.h * 1000 : 0,
+        gy = max(3, wall + 1 - topY - pt),
+        gz = max(bl / 2, 44) + (gy > 3 ? 34 : 28);
       load = { x: load0 + 2.5, y: topY, z: max(bl / 2 + 8, Fc.gps ? 43 : 0) + 3 };
       let sx = load0 + 0.5;
       const hw = half(sz);
@@ -1164,6 +1173,7 @@
         bolt(k, 1.5, x, -t / 2 - (abs(z) < zs + 3 ? pt : -t), z, -1);
       };
       const px = (z) => half(z) - 4;
+      load.post = max(17, px(zs) + 4, px(rear - 5) + 4);
       for (const s of [-1, 1]) {
         post(s * px(-zs), -zs);
         post(s * px(zs), zs);
@@ -1172,7 +1182,9 @@
 
       // 中：ESC と フライトコントローラーの重なり
       const ey = mid + 4.4,
-        fy = E.arm ? ey : ey + 8;
+        fy = E.arm ? ey : ey + 8,
+        [es, eh] = E.arm ? [bs, bh] : boardSize(E),
+        edge = es / 2;
       let bed = topY + pt; // 電池が載る高さ
       if (!E.arm) {
         k.part = 'esc';
@@ -1193,7 +1205,12 @@
         k.sheet(
           m.foam,
           m.foam,
-          body(max(front + 6, -bl / 2), min(rear - 4, bl / 2), 2),
+          // ベルトの内側に収め、GPSの台の手前で止める
+          body(
+            max(front + 6, -bl / 2),
+            min(rear - 4, bl / 2, Fc.gps ? gz - 37 : 99),
+            max(2, hw - sx + 0.4),
+          ),
           3,
           bed,
           0.4,
@@ -1205,24 +1222,27 @@
         bed += 1.7;
       }
       if (Fc.gps) {
-        k.at(0, bed + 0.6, 0, null, () => autopilot(k));
-        bed += 13.6;
+        k.at(0, bed + 1.4, 0, null, () => autopilot(k));
+        bed += 14.4;
         k.part = 'fc';
-        k.at(0, topY + pt, max(bl / 2, 44) + 28, null, () => {
+        k.at(0, topY + pt, gz, null, () => {
           k.add(m.tpu, rbox(18, 3, 40, 1.2), 0, 1.5, -16);
-          k.at(0, 3, 0, null, () => gps(k));
+          if (gy > 3) k.add(m.nylon, cyl(5, 6, gy - 2), 0, gy / 2 + 1, 0);
+          k.at(0, gy, 0, null, () => gps(k));
         });
       }
       const by = bed + bhh / 2 + 0.3;
       battery(k, B, ids.battery, by);
-      strap(k, sx, topY - 0.1, by + bhh / 2 + 0.1, sz, sw);
+      strap(k, sx, topY - 0.6, by + bhh / 2 + 0.1, sz, sw);
 
       // 電源の線：ESC の横から上がり、電池の横でつなぐ
       const lx = max(bw / 2, sx) + 7.5,
         lz = sw / 2 + 4,
-        r = big < 4 ? 1.3 : 1.7,
-        ly = by - bhh / 2 + 9,
-        from = E.arm ? 14 : boardSize(E)[0] / 2 - 2;
+        r = big < 4 || bs < 30 ? 1.3 : 1.7,
+        ly = max(by - bhh / 2 + 9, wall + 9),
+        from = E.arm ? 10 : edge - 4,
+        py = E.arm ? mid + 0.2 + r : ey + 1.6 + r;
+      load.wire = [lx + r + 1.5, lz + 6, mid + 8]; // 幅の半分・奥行きの半分・下の高さ
       k.part = 'battery';
       k.at(lx, ly, lz + 19, null, () => plug(k));
       for (const q of [0, 1]) {
@@ -1232,8 +1252,9 @@
           mat,
           tube(
             [
-              [from, ey + 2.4, lz + q * 3.6 - 1.8],
-              [from + 5, ey + 3, lz + q * 3.6 - 1.8],
+              // 基板の横の辺の真ん中から出る
+              [from, py, (q * 2 - 1) * (r + 0.05)],
+              [edge + 1.5, py + 0.4, (q * 2 - 1) * (r + 0.05)],
               [max(lx - 1, hw + 3), topY - 4, lz + q * 2.6 - 3],
               [lx + 0.6, ly + o - 2, lz - 1],
               [lx, ly + o, lz + 5],
@@ -1300,8 +1321,8 @@
           m.black,
           tube(
             low
-              ? [[4, mid + 5, vz + vtx / 2 - 2], [5, mid + 9, rear], ex]
-              : [[4, mid + 5, vz + vtx / 2 - 2], [5, mid + 8, rear], [5, topY - 3, tail + 7], ex],
+              ? [[0, mid + 5, vz + vtx / 2 - 2], [1, mid + 9, rear], ex]
+              : [[0, mid + 5, vz + vtx / 2 - 2], [1, mid + 8, rear], [5, topY - 3, tail + 7], ex],
             1.3,
           ),
         );
@@ -1310,20 +1331,22 @@
         });
       }
       // 受信機とアンテナ
-      const out = tail + 8,
+      const out = Fc.gps ? rear + 3 : tail + 8, // GPSの下では、後ろへ寝かせる
         big3 = RX[ids.rx][2];
       if (big3) {
         // 大きいものは、腹に留める
-        k.at(0, -t / 2 - pt - 0.6, 0, [0, 0, PI], () =>
-          receiver(k, ids.rx, Rx.name, -floor - t / 2 - pt - 4),
-        );
+        k.at(0, -t / 2 - pt - 1.7, 0, [0, 0, PI], () => {
+          k.part = 'rx';
+          k.add(m.foam, new T.BoxGeometry(16, 1.7, 34), 0, -0.85, 0);
+          receiver(k, ids.rx, Rx.name, -floor - t / 2 - pt - 5.1);
+        });
       } else {
         const [rw, rl] = RX[ids.rx];
         // 送信機があるときは、その上に載せる
         k.at(
           0,
           vtx ? mid + 10 : mid + 1,
-          vtx ? zs + 4 + vtx / 2 : min(zs + 5 + rl / 2, rear - 6 - rl / 2),
+          vtx ? zs + 4 + vtx / 2 : min(zs + 5 + rl / 2, rear - 8 - rl / 2),
           null,
           () => {
             k.add(m.foam, new T.BoxGeometry(rw, 1, rl), 0, -0.5, 0);
@@ -1332,18 +1355,26 @@
         );
       }
       const al = Rx.mhz900 ? 90 : 50;
-      k.add(m.tpu, rbox(7, 5, out - rear + 6, 1.4), -5, mid + 2.5, (out + rear) / 2);
-      k.at(-5, mid + 3, out, null, () => dipole(k, al));
+      k.add(m.tpu, rbox(7, 5, out - rear + 5, 1.4), -5, mid + 2.5, (out + rear + 1) / 2);
+      k.at(-5, mid + 3, out, Fc.gps ? [PI / 2, 0, 0] : null, () => dipole(k, al));
 
       // モーターの線（3本）と、腕に載せるESC
       const w0 = D - ms.r * 0.75,
         w1 = wide * 0.72;
-      arms(() => {
+      // 柱と基板のねじを避けて、線を基板の横の辺へ寄せる。u は腕の向き、w は前後の外側が正
+      const near = min(0, (zs - px(zs)) / Math.SQRT2 - 5.8);
+      let lip = 60; // 線が中の板に乗るところ
+      while (lip > 12 && (lip - near) / Math.SQRT2 > half((lip + near) / Math.SQRT2)) lip -= 0.5;
+      arms((i, sx, sz2) => {
+        const side = sx * sz2;
         const block = E.arm ? min(46, w0 - w1 - 14) : 0,
           bc = (w0 + w1) / 2 - 1;
         for (const o of [-1, 0, 1]) {
           const y = t / 2 + 0.85,
             zz = o * 1.9;
+          // 柱の横を通る点と、基板の上の点（x・z は中心からの距離）
+          const pass = (u, y, w = near) => [u, y, side * w + zz],
+            land = (x, y, z) => [(x + z) / Math.SQRT2, y, (side * (z - x)) / Math.SQRT2];
           k.part = 'motor';
           if (block) {
             k.add(
@@ -1365,9 +1396,8 @@
                 tube(
                   [
                     [bc - block / 2 + 1, y + 2, zz],
-                    [w1 + 1, y + 1, zz],
-                    [w1 - 5, mid + 2.5, zz],
-                    [18, mid + 3, zz],
+                    pass(lip + 3.2, mid + 1.4),
+                    land(14, mid + 1.6, 6.5 + side * o * 1.4),
                   ],
                   1,
                   6,
@@ -1375,16 +1405,18 @@
               );
             }
           } else {
-            const e = boardSize(E)[0] / 2;
+            const z0 = 2 * r + 1,
+              ze = z0 + ((eh / 2 - 3.5 - z0) * (side * o + 1)) / 2;
             k.add(
               m.black,
               tube(
                 [
                   [w0, y + 0.6, zz],
                   [(w0 + w1) / 2, y, zz],
-                  [w1 + 2, y + 0.4, zz],
-                  [w1 - 5, mid + 2.4, zz],
-                  [e * 1.12, ey + 2.2, zz],
+                  pass(lip + 14, y + 0.5, near / 2),
+                  pass(lip + 3.2, mid + 1.2),
+                  land(edge + 1.8, ey + 2.3, ze),
+                  land(edge - 1.6, ey + 2.4, ze),
                 ],
                 0.8,
                 6,
@@ -1437,19 +1469,24 @@
         pt = f450 ? 1.6 : 2,
         pr = f450 ? 62 : 72, // 板の半分の幅
         top = ph + pt;
+      // 電池を吊るベルトの位置
+      const [bl, bw, bhh] = B.box,
+        a = max(bw / 2, f450 ? 0 : 29) + 0.4,
+        inner = f450 && !E.arm, // 下の板に、基板を留めるねじがある
+        belt = max(0.26 * min(bl, 110), inner ? 23.2 : 0);
       const deck = (up) => {
-        const a = pr,
+        const a0 = pr,
           b = pr * 0.52,
           s = soft(
             [
-              [-b, -a],
-              [b, -a],
-              [a, -b],
-              [a, b],
-              [b, a],
-              [-b, a],
-              [-a, b],
-              [-a, -b],
+              [-b, -a0],
+              [b, -a0],
+              [a0, -b],
+              [a0, b],
+              [b, a0],
+              [-b, a0],
+              [-a0, b],
+              [-a0, -b],
             ],
             6,
           );
@@ -1457,7 +1494,12 @@
           s.holes.push(rect(x * pr * 0.62, 0, 5, pr * 0.62, 2.5, T.Path));
           s.holes.push(rect(0, x * pr * 0.78, pr * 0.62, 5, 2.5, T.Path));
           if (up) s.holes.push(rect(x * pr * 0.36, 0, 3.4, 30, 1.7, T.Path));
-          for (const z of [-1, 1]) s.holes.push(dot(x * pr * 0.42, z * pr * 0.5, 4));
+          for (const z of [-1, 1])
+            s.holes.push(
+              f450 && !up
+                ? rect(x * (a + 0.65), z * belt, 2.6, 18, 1.3, T.Path) // ベルトを通す穴
+                : dot(x * pr * 0.42, z * pr * 0.5, 4),
+            );
         }
         return s;
       };
@@ -1682,7 +1724,6 @@
         });
 
       // 電池：下の板の下に、台とベルトで吊る
-      const [bl, bw, bhh] = B.box;
       let hang = -top;
       k.part = 'frame';
       if (!f450) {
@@ -1694,11 +1735,10 @@
         k.sheet(m.carbon, m.edge, rect(0, 0, 58, 110, 6), 2, hang - 2);
         hang -= 2;
       }
-      const by = hang - 0.4 - bhh / 2,
-        a = max(bw / 2, f450 ? 0 : 29) + 0.4;
+      const by = hang - 0.4 - bhh / 2;
       battery(k, B, ids.battery, by);
-      for (const z of [-0.26, 0.26])
-        strapUnder(k, a, by - bhh / 2 - 0.1, hang + (f450 ? pt : 2) + 0.1, z * min(bl, 110), 16);
+      for (const z of [-belt, belt])
+        strapUnder(k, a, by - bhh / 2 - 0.1, hang + (f450 ? pt : 2) + 0.1, z, inner ? 12 : 16);
       // 電源の線
       k.at(26, -4, pr + 16, [0.5, 0, PI / 2], () => plug(k));
       for (const q of [0, 1]) {
@@ -1724,8 +1764,10 @@
               [x, 3.8, pr + 1.4],
               [x, 5, pr - 6],
               [17 + (q ? -2 : 2), 6.4, pr - 20],
-              [11 + (q ? -2 : 2), 6.4, 34],
-              [8 + (q ? -2 : 2), 1, 22],
+              // 映像の送信機の上を越えてから下りる
+              [11 + (q ? -2 : 2), 6.6, 34],
+              [9 + (q ? -2 : 2), 6.2, 22],
+              [8 + (q ? -2 : 2), 2, 15],
             ],
             1.8,
           ),
@@ -1914,8 +1956,10 @@
       const [rw] = RX[ids.rx];
       k.at(-30 - rw / 2, top + 0.6, 0, null, () => receiver(k, ids.rx, Rx.name));
       const al = Rx.mhz900 ? 90 : 50;
-      k.add(m.tpu, rbox(8, 5, 16, 1.4), -pr * 0.5, -top - 2.5, pr + 3);
-      k.at(-pr * 0.5, max(-top - 4 - al, floor + 8), pr + 9, null, () => dipole(k, al));
+      const back = domeH ? 5 : 0; // カバーの縁より後ろへ出す
+      const ax = -pr * (Rx.mhz900 ? 0.46 : 0.5); // 長いアンテナの先が、ガードの輪に触れない位置
+      k.add(m.tpu, rbox(8, 5, 16 + back, 1.4), ax, -top - 2.5, pr + 3 + back / 2);
+      k.at(ax, max(-top - 4 - al, floor + 8), pr + 9 + back, null, () => dipole(k, al));
       for (const s of [-1, 1]) {
         k.part = 'frame';
         k.add(m.led, rbox(6, 3, 3, 0.8), s * 26, 0, pr + 1);
@@ -1943,14 +1987,20 @@
       const gr = (Gu.od * 1000) / 2,
         duct = Gu.h > 0.015,
         h = max(Gu.h * 1000, 2.4),
-        lo = duct ? seat + 2.4 : plane - 5 - h / 2,
+        lo = duct ? seat + 3.6 : plane - 5 - h / 2,
         wall = duct ? 1.6 : 3,
         mat = fpv ? m.nylon : m.white,
         // 胴体に当たるところは、輪を切り欠く
         hit = (a) => {
           const x = abs(S + cos(a) * gr),
             z = abs(-S + sin(a) * gr);
-          return fpv && ((x < 17 && z < S + 22) || (lo + h > load.y && x < load.x && z < load.z));
+          // 大きい機体は、中央のカバーに当たるところだけ
+          if (!fpv) return !!Co.box && Math.hypot(x, z) < Co.box[0] * 500 + wall + 3;
+          return (
+            (x < load.post && z < S + 22) ||
+            (lo + h > load.y && x < load.x && z < load.z) ||
+            (lo + h > load.wire[2] && x < load.wire[0] && z < load.wire[1])
+          );
         };
       corners.forEach(([sx, sz]) => {
         // 右前の形で決めて、左右・前後へ写す
@@ -1959,8 +2009,14 @@
         const n = 180,
           free = Array.from({ length: n }, (_, i) => !hit((i / n) * 2 * PI));
         if (free.includes(false)) {
-          const s = free.findIndex((v, i) => v && !free[(i + n - 1) % n]),
-            len = free.filter(Boolean).length;
+          // いちばん長く続くところだけを残す
+          let s = 0,
+            len = 0;
+          for (let i = 0; i < n; i++) {
+            let j = 0;
+            while (j < n && free[(i + j) % n]) j++;
+            if (j > len) [s, len] = [i, j];
+          }
           a0 = (s / n) * 2 * PI;
           a1 = a0 + ((len - 1) / n) * 2 * PI;
         }
