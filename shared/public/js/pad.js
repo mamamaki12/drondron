@@ -173,8 +173,8 @@
   press($('b-view'), button(3));
   press($('b-again'), button(8));
   press($('b-stop'), button(9));
-  let go = null;
-  press($('go'), () => go && line?.say(go));
+  const go = [null, null]; // 真ん中のボタンを押したときに、PC へ返す中身
+  ['go', 'go2'].forEach((id, i) => press($(id), () => go[i] && line?.say(go[i])));
   press($('b-turn'), () => {
     turning = !turning;
     store(localStorage, 'pad-turn', turning ? 'button' : 'stick');
@@ -190,23 +190,17 @@
   );
 
   function draw() {
-    const { at, paused, armed, down } = pc,
-      fly = line && (at === 'fly' || at === 'demo');
-    let t = '';
-    go = null;
-    if (!line)
-      t = ''; // つながるまでは、押すものを出さない
-    else if (at === 'menu') [t, go] = ['飛ばす', { fly: 1 }];
-    else if (at === 'result') [t, go] = ['もう一度飛ばす', { button: 0 }];
-    else if (fly && paused) [t, go] = ['続ける', { button: 9 }];
-    else if (at === 'fly' && !armed) [t, go] = ['モーター始動', { button: 0 }];
-    else if (at === 'fly' && down) [t, go] = ['モーター停止', { button: 0 }];
-    $('go').hidden = !go;
-    $('go').textContent = t;
-    $('now').textContent =
-      at === 'busy'
-        ? 'パソコンの画面で操作中です'
-        : (at === 'demo' ? 'お手本：' : '') + (pc.name || '');
+    const { at, paused, armed } = pc,
+      fly = line && at === 'fly';
+    // 真ん中の文字とボタンは、PC が決めて送ってくる。つながるまでは、押すものを出さない
+    ['go', 'go2'].forEach((id, i) => {
+      const [name = '', say] = (line && pc.go?.[i]) || [],
+        t = name.replace(/を/g, 'を\u200b'); // 長い名前は「を」のあとで折り返す
+      go[i] = say;
+      $(id).hidden = !say;
+      if ($(id).textContent !== t) $(id).textContent = t;
+    });
+    $('now').textContent = pc.now || '';
     $('b-view').hidden = !fly || paused;
     $('b-again').hidden = !fly || paused;
     $('b-stop').hidden = !fly || paused;
@@ -271,7 +265,7 @@
     nopc: [
       'パソコンの画面が見つかりません',
       [
-        'パソコンでドローン教習場を開いたままにしてください。',
+        'パソコンのドローンの画面を開いたままにしてください。',
         'QRコードを出し直したときは、新しいほうを読んでください。',
         '自動でつなぎ直しています。',
       ],

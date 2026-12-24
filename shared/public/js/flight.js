@@ -123,7 +123,7 @@ DS.flight = function (cfg, hooks) {
     L = sel,
     sim,
     run = null,
-    auto = null, // 自動の操縦。{ pre(dt), sticks(dt), again() }。null なら手動
+    auto = null, // 自動の操縦。{ pre(dt), sticks(dt), again(), hand }。hand はスティックで手動に代われる印。null なら手動
     caught = true, // 手動に代わったあと、スロットルを受け取ったか
     paused = false,
     acc = 0,

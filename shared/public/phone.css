@@ -107,13 +107,18 @@ main {
 #go {
   background: #d63d14;
   font-size: 16px;
-  white-space: nowrap;
-  padding: 4px;
   min-height: 60px;
+}
+#go,
+#go2 {
   width: 100%;
   max-width: 220px;
+  padding: 4px;
+  line-height: 1.35;
+  word-break: keep-all;
 }
-#go.on {
+#go.on,
+#go2.on {
   background: #fff;
 }
 .side {
@@ -229,11 +234,34 @@ main {
   padding: 4px 22px;
 }
 @media (orientation: portrait) {
+  /* つながり具合の文字とボタンの列を分けて、数や長さが変わっても行数が変わらないようにする */
+  #st,
+  #ops {
+    width: 100%;
+  }
+  #ops {
+    flex-wrap: nowrap;
+    min-height: 44px;
+  }
+  #ops button {
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
   main {
     grid-template: 'm m' auto 'l r' minmax(0, 1fr) / 1fr 1fr;
   }
+  /* 文字やボタンの数が変わっても、下のスティックの枠が動かない高さにする */
   #mid {
-    min-height: 100px;
+    height: 116px;
+    flex-flow: row wrap;
+    align-content: center;
+  }
+  #now {
+    width: 100%;
+  }
+  #go,
+  #go2 {
+    flex: 1 1 0;
   }
   .side {
     max-height: 420px;
