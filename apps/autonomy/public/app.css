@@ -325,15 +325,25 @@
   min-height: 90px;
   overflow: auto;
 }
+#cmds > div {
+  display: flex;
+  border-top: 1px solid var(--rule);
+}
 #cmds button {
-  display: block;
-  width: 100%;
   min-height: 44px;
   padding: 6px 4px;
   border: 0;
-  border-top: 1px solid var(--rule);
   background: none;
   text-align: left;
+}
+#cmds .ins {
+  flex: 1;
+}
+#cmds .more {
+  flex: none;
+  width: 44px;
+  text-align: center;
+  font: 700 22px/1 monospace;
 }
 #cmds button:hover {
   background: var(--tint);
@@ -405,4 +415,73 @@
   #code:has(#ref[open]) :is(#stat, #out) {
     display: none;
   }
+}
+
+/* 命令の中身 */
+#how-code {
+  width: min(760px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  padding: 0 16px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: inherit;
+  overflow: auto;
+}
+#how-code::backdrop {
+  background: rgba(12, 22, 44, 0.46);
+}
+#how-h {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 8px;
+  background: var(--paper);
+}
+#how-h h2 {
+  font:
+    700 16px/1.4 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+#how-h .b {
+  flex: none;
+  padding: 6px 12px;
+  min-height: 44px;
+}
+#how-list summary {
+  min-height: 44px;
+}
+#how-list summary span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sub);
+}
+#how-code h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+#how-code pre {
+  margin: 4px 0 10px;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--tint);
+  font:
+    13px/1.55 ui-monospace,
+    Menlo,
+    Consolas,
+    'BIZ UDGothic',
+    monospace;
+}
+#py-use {
+  min-height: 44px;
 }
