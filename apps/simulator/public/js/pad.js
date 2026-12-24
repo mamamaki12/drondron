@@ -38,12 +38,11 @@
     sticks = {};
   for (const s of 'lr') {
     const box = $(s).querySelector('.stick'),
-      base = box.querySelector('.base'),
-      knob = base.firstElementChild;
+      knob = box.querySelector('.base i');
     let id = null,
       x0 = 0,
       y0 = 0,
-      R = 70;
+      R = 0;
     const put = (x, y) => {
       if (sticks[s].lock) x = 0;
       axes[s + 'x'] = x;
@@ -60,15 +59,16 @@
     const off = () => {
       id = null;
       box.classList.remove('on');
-      base.style.transform = '';
       put(0, 0);
     };
     sticks[s] = {
       lock: false,
       off,
       fit() {
-        const r = box.getBoundingClientRect();
-        R = clamp(Math.min(r.height, this.lock ? 999 : r.width) * 0.36, 36, 84);
+        const r = box.getBoundingClientRect(),
+          to = clamp(Math.min(r.height, this.lock ? 999 : r.width) * 0.36, 36, 84);
+        if (to === R) return; // 大きさが同じなら、触れている指を離さない
+        R = to;
         box.style.setProperty('--r', R + 'px');
         off();
       },
@@ -82,11 +82,9 @@
       id = e.pointerId;
       grab(box, id);
       box.classList.add('on');
-      // 指を置いた所を真ん中にする
-      const r = box.getBoundingClientRect();
+      // どこに触れても、そこからの動きで倒す。枠は動かさず、触れただけでは機体も動かない
       x0 = e.clientX;
       y0 = e.clientY;
-      base.style.transform = `translate(${x0 - r.left - r.width / 2}px, ${y0 - r.top - r.height / 2}px)`;
       move(e);
     });
     box.addEventListener('pointermove', (e) => e.pointerId === id && move(e));
@@ -343,7 +341,10 @@
         } else if (m.pc) {
           const moved = JSON.stringify(m.pc.axes) !== JSON.stringify(pc.axes);
           pc = m.pc;
-          if (moved) layout();
+          if (moved) {
+            release();
+            layout();
+          }
           draw();
         }
       };
