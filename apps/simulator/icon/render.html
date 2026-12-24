@@ -1,0 +1,272 @@
+<!doctype html>
+<!-- アプリアイコンの元。ブラウザで開くと 1024×1024 の絵ができ、終わると title が done になる。
+     ?view=tight は、ドローンを大きく写す（タブ用の小さいアイコン向け）。 -->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>rendering</title>
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="../public/js/three.min.js"></script>
+    <script>
+      const T = THREE,
+        PI = Math.PI,
+        SIZE = 1024,
+        query = new URLSearchParams(location.search),
+        PASSES = +query.get('passes') || 160,
+        tight = query.get('view') === 'tight';
+
+      const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      r.setSize(SIZE, SIZE);
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = T.PCFSoftShadowMap;
+      document.body.append(r.domElement);
+
+      const scene = new T.Scene();
+      const mat = (color, roughness = 0.4, o) =>
+        new T.MeshPhysicalMaterial({ color, roughness, envMapIntensity: 0.55, ...o });
+      const white = mat('#f4f6fa', 0.38, { clearcoat: 0.5, clearcoatRoughness: 0.25 }),
+        shu = mat('#ff4a12', 0.36, { clearcoat: 0.5, clearcoatRoughness: 0.25 }),
+        navy = mat('#14233f', 0.35, { clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+        glass = mat('#060b18', 0.14, { clearcoat: 1, envMapIntensity: 1.6 });
+
+      // 写り込み用の、窓のような光
+      {
+        const s = new T.Scene();
+        s.background = new T.Color('#5f7fb0');
+        const panel = (x, y, z, w, h, k) => {
+          const m = new T.Mesh(
+            new T.PlaneGeometry(w, h),
+            new T.MeshBasicMaterial({ color: new T.Color(k, k, k), side: T.DoubleSide }),
+          );
+          m.position.set(x, y, z);
+          m.lookAt(0, 0, 0);
+          s.add(m);
+        };
+        panel(-4, 7, 3, 5, 4, 7);
+        panel(6, 4, 4, 2, 4, 3);
+        scene.environment = new T.PMREMGenerator(r).fromScene(s, 0.02).texture;
+      }
+
+      const drone = new T.Group();
+      scene.add(drone);
+      const add = (geo, m, x = 0, y = 0, z = 0, parent = drone) => {
+        const k = new T.Mesh(geo, m);
+        k.position.set(x, y, z);
+        k.castShadow = k.receiveShadow = true;
+        parent.add(k);
+        return k;
+      };
+      // 角の丸い箱のような形（超楕円体）
+      const pebble = (w, h, d, n) => {
+        const g = new T.SphereGeometry(1, 96, 64),
+          p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i),
+            y = p.getY(i),
+            z = p.getZ(i),
+            l = Math.pow(Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n, -1 / n);
+          p.setXYZ(i, (x * l * w) / 2, (y * l * h) / 2, (z * l * d) / 2);
+        }
+        g.computeVertexNormals();
+        return g;
+      };
+      // 断面の角が丸い輪
+      const ring = (R, w, h) => {
+        const c = Math.min(w, h) * 0.42,
+          pts = [];
+        for (let q = 0; q < 4; q++)
+          for (let i = 0; i <= 8; i++) {
+            const a = ((q + i / 8) * PI) / 2,
+              sx = q === 0 || q === 3 ? 1 : -1,
+              sy = q < 2 ? 1 : -1;
+            pts.push(
+              new T.Vector2(
+                R + sx * (w / 2 - c) + Math.cos(a) * c,
+                sy * (h / 2 - c) + Math.sin(a) * c,
+              ),
+            );
+          }
+        pts.push(pts[0].clone());
+        return new T.LatheGeometry(pts, 128);
+      };
+      const blade = () => {
+        const s = new T.Shape();
+        s.moveTo(0.05, -0.07);
+        s.bezierCurveTo(0.25, -0.17, 0.5, -0.15, 0.6, -0.04);
+        s.bezierCurveTo(0.64, 0.03, 0.58, 0.08, 0.5, 0.08);
+        s.bezierCurveTo(0.35, 0.09, 0.2, 0.07, 0.05, 0.07);
+        const g = new T.ExtrudeGeometry(s, {
+          depth: 0.02,
+          bevelSize: 0.015,
+          bevelThickness: 0.015,
+          bevelSegments: 4,
+          curveSegments: 24,
+        });
+        g.rotateX(-PI / 2 + 0.22);
+        return g;
+      };
+
+      // 前方は +z
+      add(pebble(1.12, 0.62, 1.6, 3.2), white, 0, 0.04, 0);
+      add(pebble(0.74, 0.3, 0.86, 3), shu, 0, 0.29, -0.16);
+      // 大きなカメラの目
+      const eye = new T.Group();
+      eye.position.set(0, 0.12, 0.7);
+      eye.rotation.x = -0.5;
+      drone.add(eye);
+      const tube = (R, h, m, z) => {
+        const k = add(new T.CylinderGeometry(R, R, h, 64), m, 0, 0, z, eye);
+        k.rotation.x = PI / 2;
+      };
+      tube(0.3, 0.26, navy, 0);
+      const rim = add(new T.TorusGeometry(0.285, 0.055, 24, 96), white, 0, 0, 0.13, eye);
+      rim.castShadow = false;
+      add(new T.SphereGeometry(0.25, 64, 48), glass, 0, 0, 0.1, eye).scale.z = 0.55;
+
+      const AX = 1.18,
+        AZ = 1.06;
+      for (const [sx, sz] of [
+        [1, 1],
+        [-1, 1],
+        [-1, -1],
+        [1, -1],
+      ]) {
+        const x = sx * AX,
+          z = sz * AZ,
+          front = sz > 0;
+        const arm = add(new T.CapsuleGeometry(0.13, 1.0, 16, 32), white, x * 0.58, 0.0, z * 0.58);
+        arm.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          new T.Vector3(x, 0, z).normalize(),
+        );
+        add(ring(0.75, 0.2, 0.28), front ? shu : white, x, 0.06, z);
+        add(new T.CylinderGeometry(0.17, 0.2, 0.3, 48), navy, x, 0.0, z);
+        const p = new T.Group();
+        p.position.set(x, 0.17, z);
+        p.rotation.y = sx * sz * 0.5 + (front ? 0.2 : 0.9);
+        drone.add(p);
+        for (let i = 0; i < 3; i++) {
+          const b = add(blade(), front ? white : navy, 0, 0, 0, p);
+          b.rotation.y = (i * 2 * PI) / 3;
+        }
+        add(pebble(0.24, 0.16, 0.24, 2.4), front ? shu : white, 0, 0.04, 0, p);
+      }
+      drone.rotation.set(0.2, 0.42, 0.06, 'YXZ');
+      drone.position.y = 0.95;
+
+      const floor = new T.Mesh(
+        new T.PlaneGeometry(60, 60),
+        new T.MeshStandardMaterial({ color: '#2f7fe0', roughness: 1, envMapIntensity: 0.25 }),
+      );
+      floor.rotation.x = -PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const cam = new T.PerspectiveCamera(22, 1, 1, 60),
+        dir = new T.Vector3(0, 0.98, 1).normalize();
+      const aim = new T.Vector3(0, tight ? 0.78 : 0.72, 0);
+      cam.position.copy(aim).addScaledVector(dir, tight ? 13.2 : 16.4);
+      cam.lookAt(aim);
+
+      // 光の向きを少しずつ変えて何度も描き、平均して、やわらかい影にする
+      const sun = new T.DirectionalLight('#fff', 1);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, {
+        left: -3,
+        right: 3,
+        top: 3,
+        bottom: -3,
+        near: 1,
+        far: 30,
+      });
+      sun.shadow.bias = -0.0006;
+      sun.shadow.normalBias = 0.015;
+      scene.add(sun);
+
+      const rt = new T.WebGLRenderTarget(SIZE, SIZE, { type: T.HalfFloatType, samples: 4 }),
+        sum = new T.WebGLRenderTarget(SIZE, SIZE, { type: T.FloatType });
+      const quad = new T.Mesh(
+        new T.PlaneGeometry(2, 2),
+        new T.ShaderMaterial({
+          uniforms: { t: { value: rt.texture }, k: { value: 1 / PASSES } },
+          vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+          fragmentShader:
+            'varying vec2 u;uniform sampler2D t;uniform float k;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*k,1.);}',
+          blending: T.CustomBlending,
+          blendSrc: T.OneFactor,
+          blendDst: T.OneFactor,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      );
+      quad.frustumCulled = false;
+      const out = new T.Mesh(
+        quad.geometry,
+        new T.ShaderMaterial({
+          uniforms: { t: { value: sum.texture } },
+          vertexShader: quad.material.vertexShader,
+          fragmentShader: `varying vec2 u;uniform sampler2D t;
+          void main(){
+            vec3 c=texture2D(t,u).rgb;
+            c*=mix(.72,1.16,smoothstep(0.,1.,u.y*.75+(1.-u.x)*.25));
+            c=min(c,.8)+(1.-exp(-max(c-.8,0.)/.2))*.2;
+            gl_FragColor=vec4(mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)),1.);
+          }`,
+          depthTest: false,
+        }),
+      );
+      out.frustumCulled = false;
+      const s1 = new T.Scene().add(quad),
+        s2 = new T.Scene().add(out),
+        flat = new T.Camera();
+
+      const halton = (i, b) => {
+        let f = 1,
+          v = 0;
+        for (; i > 0; i = Math.floor(i / b)) v += (f /= b) * (i % b);
+        return v;
+      };
+      r.setRenderTarget(sum);
+      r.setClearColor(0, 1);
+      r.clear();
+      r.autoClear = false;
+      const key = new T.Vector3(-0.5, 1, 0.42).normalize();
+      for (let i = 0; i < PASSES; i++) {
+        const u = halton(i + 1, 2),
+          v = halton(i + 1, 3) * 2 * PI;
+        const d = new T.Vector3();
+        if (i % 2) {
+          // 空全体からの光
+          const s = Math.sqrt(u);
+          d.set(s * Math.cos(v), Math.sqrt(1 - u) + 0.12, s * Math.sin(v)).normalize();
+          sun.color.set('#dfeaff');
+          sun.intensity = 2.3;
+        } else {
+          // 左上からの主な光
+          const s = 0.16 * Math.sqrt(u);
+          d.copy(key)
+            .add(new T.Vector3(s * Math.cos(v), 0, s * Math.sin(v)))
+            .normalize();
+          sun.color.set('#fff4e6');
+          sun.intensity = 3.6;
+        }
+        sun.position.copy(d).multiplyScalar(12);
+        r.setRenderTarget(rt);
+        r.clear();
+        r.render(scene, cam);
+        r.setRenderTarget(sum);
+        r.render(s1, flat);
+      }
+      r.setRenderTarget(null);
+      r.render(s2, flat);
+      document.title = 'done';
+    </script>
+  </body>
+</html>
