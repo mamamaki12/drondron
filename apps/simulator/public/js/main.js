@@ -355,6 +355,8 @@
     sim.eff[DS.MOTORS[+e.target.id.slice(3)].i] = e.target.value / 100;
     tuneShow();
   };
+  // 矢印キーは操縦に使うので、つまみの上では操縦に渡さない
+  $('tu-m').onkeydown = (e) => e.key.startsWith('Arrow') && e.stopPropagation();
   $('tu-all').onclick = () => {
     sim.eff.fill(1);
     tuneShow();
@@ -382,7 +384,7 @@
         v = Math.round(clamp(o[m.i], 0, 1) * 100),
         e = Math.round(sim.eff[m.i] * 100),
         weak = e < 100,
-        name = m.name + (weak ? (e ? ` 弱${e}` : ' 停止') : '');
+        name = m.name + (weak ? (e ? ` ${e}%` : ' 停止') : '');
       if (c.n.textContent !== String(v)) c.n.textContent = v;
       if (c.name.textContent !== name) c.name.textContent = name;
       c.bar.style.width = v + '%';
