@@ -1808,6 +1808,16 @@ td {
 #g-view:active {
   cursor: grabbing;
 }
+#g-turn button {
+  background: var(--card);
+}
+#g-turn {
+  position: static;
+  grid-area: view;
+  align-self: start;
+  justify-self: center;
+  z-index: 1;
+}
 #g-msg {
   grid-area: view;
   align-self: end;
@@ -2140,6 +2150,17 @@ td {
   }
   #g-msg {
     font-size: 12px;
+  }
+}
+/* 横向きのスマホでは、一覧と性能の間に収める */
+@media (max-height: 500px) {
+  #g-turn {
+    gap: 2px;
+  }
+  #g-turn button {
+    min-width: 34px;
+    padding: 4px 0;
+    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
