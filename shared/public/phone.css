@@ -234,6 +234,19 @@ main {
   padding: 4px 22px;
 }
 @media (orientation: portrait) {
+  /* つながり具合の文字とボタンの列を分けて、数や長さが変わっても行数が変わらないようにする */
+  #st,
+  #ops {
+    width: 100%;
+  }
+  #ops {
+    flex-wrap: nowrap;
+    min-height: 44px;
+  }
+  #ops button {
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
   main {
     grid-template: 'm m' auto 'l r' minmax(0, 1fr) / 1fr 1fr;
   }
