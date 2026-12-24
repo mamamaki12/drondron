@@ -243,6 +243,7 @@
     if (targets) targets.visible = !!l.vision;
     $('menu').hidden = $('res').hidden = $('pause').hidden = true;
     $('hud').hidden = false;
+    stickSize(); // 隠れている間は大きさを測れない。出してから測らないと、絵が引き伸ばされる
     $('rp').hidden = true;
     $('inst').hidden = false;
     input.active = true;
@@ -1705,6 +1706,7 @@
     $('rpp').textContent = '一時停止';
     $('res').hidden = true;
     $('hud').hidden = false;
+    stickSize();
     $('rp').hidden = false;
     $('go').hidden = true;
     input.active = true;
