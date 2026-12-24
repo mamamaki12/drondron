@@ -366,9 +366,9 @@
   // 4つの出力。機体を上から見た並びで出す
   $('mot').innerHTML =
     '<em>モーターの出力 %</em>' +
-    DS.MOTORS.map((m) => `<span><small>${m.name}</small><b></b><q></q><i><u></u><s></s></i></span>`).join(
-      '',
-    );
+    DS.MOTORS.map(
+      (m) => `<span><small>${m.name}</small><b></b><q></q><i><u></u><s></s></i></span>`,
+    ).join('');
   const motCells = [...$('mot').querySelectorAll('span')].map((e) => ({
     e,
     n: e.querySelector('b'),
