@@ -30,6 +30,12 @@
           <h1>ドローン教習場</h1>
           <p id="lead">景色を準備しています…</p>
         </div>
+        <div class="turn" id="turn" role="group" aria-label="機体を見る向き">
+          <button type="button" data-turn="auto">ななめ</button
+          ><button type="button" data-turn="top">上</button
+          ><button type="button" data-turn="side">横</button
+          ><button type="button" data-turn="under">下</button>
+        </div>
       </div>
       <div id="book">
         <section id="list" aria-label="教習の一覧">
@@ -215,8 +221,8 @@
         ><button class="b s" id="p-snd">音：中</button
         ><button class="b s" id="p-ex">教習の一覧へ戻る</button>
         <div id="keys">
-          <b>W S</b><span>上昇・下降</span><b>A D</b><span>機首の回転</span><b>↑ ↓</b
-          ><span>前進・後退</span><b>← →</b><span>左右の移動</span><b>Shift</b
+          <b>W S</b><span id="k-ly"></span><b>A D</b><span id="k-lx"></span><b>↑ ↓</b
+          ><span id="k-ry"></span><b>← →</b><span id="k-rx"></span><b>Shift</b
           ><span>一緒に押すと、いっぱいに倒す</span><b>Enter</b><span>モーター始動・停止</span
           ><b>C</b><span>視点を変える</span><b>V</b><span>小窓を変える</span><b>[ ]</b
           ><span>カメラの角度</span><b>R</b><span>やり直す</span><b>P</b><span>一時停止・再開</span>

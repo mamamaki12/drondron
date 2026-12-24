@@ -182,6 +182,13 @@
     speedOf = (l) => (!l.prog && set.speed) || l.speed || 'C',
     windOf = (l) => (set.wind === '' ? l.wind || 0 : +set.wind);
 
+  // メニューで、機体を見る向き。az は横回り、el は上下（ラジアン）
+  const TURN = { top: [0.5, 1.5], side: [PI / 2 - 0.5, 0], under: [0.5, -1.5] };
+  const orbit = { az: 0.5, el: 0.1, to: null, auto: true };
+  const lamp = new T.DirectionalLight('#fff', 0); // 下から見たとき、機体が黒くつぶれないように照らす
+  const menuFar = () =>
+    sim.c.size ? 4.4 * sim.c.size : { cam: 1.02, fpv: 0.66 }[sim.craft] || 0.68;
+  let menuY = 1.5; // 真下から見ても地面に入らない高さ
   function menuSim() {
     L = sel;
     seed = 5;
@@ -189,9 +196,10 @@
     sim = mkSim(k, Math.max(1, Math.min(windOf(sel), 5)), { start: { x: 0, z: 0, yaw: -0.5 } });
     sim.mode = 'GPS';
     sim.arm();
-    sim.p[1] = 1.55;
+    menuY = Math.max(1.5, menuFar() + 0.5);
+    sim.p[1] = menuY + 0.05;
     sim.landed = false;
-    sim.altSp = 1.55;
+    sim.altSp = menuY + 0.05;
     sim.n = [sim.hov, sim.hov, sim.hov, sim.hov];
     show(k);
     run = null;
@@ -353,7 +361,7 @@
   function advance(dt) {
     if (st === 'menu') {
       for (let i = 0, n = Math.min(25, Math.round(dt / DT)); i < n; i++)
-        sim.step(DT, DS.coach(sim, { x: 0, y: 1.5, z: 0, yaw: -0.5, v: 0.6 }, mem, DT));
+        sim.step(DT, DS.coach(sim, { x: 0, y: menuY, z: 0, yaw: -0.5, v: 0.6 }, mem, DT));
       sim.soc = 1;
       sim.events.length = 0;
       return;
@@ -594,36 +602,40 @@
       e = L.pilot || { x: 0, z: 8.5 };
     eye.set(e.x, 1.62, e.z);
     if (st === 'menu') {
-      const box = $('book').getBoundingClientRect(),
-        small = W <= 720,
-        right = W > 1180;
-      const a = still ? 0.5 : 0.5 + 0.42 * Math.sin(t * 0.09),
-        d = sim.c.size
-          ? 4.4 * sim.c.size
-          : sim.craft === 'cam'
-            ? 1.02
-            : sim.craft === 'fpv'
-              ? 0.66
-              : 0.68;
+      const right = W > 1180,
+        d = menuFar(),
+        sway = still ? 0 : 0.42 * Math.sin(t * 0.09);
+      if (orbit.to) {
+        const f = still ? 1 : 1 - Math.exp(-dt * 9);
+        orbit.az +=
+          Math.atan2(Math.sin(orbit.to[0] - orbit.az), Math.cos(orbit.to[0] - orbit.az)) * f;
+        orbit.el += (orbit.to[1] - orbit.el) * f;
+      }
+      const a = orbit.az + (orbit.auto ? sway : 0),
+        flat = d * Math.cos(orbit.el);
       cam.position.set(
-        P.x + Math.sin(a) * d,
-        P.y + 0.1 * d + 0.03 * Math.sin(t * 0.13),
-        P.z + Math.cos(a) * d * -1,
+        P.x + Math.sin(a) * flat,
+        P.y + d * Math.sin(orbit.el) + (orbit.auto ? 0.03 * Math.sin(t * 0.13) : 0),
+        P.z - Math.cos(a) * flat,
       );
-      look.set(P.x, P.y + (right ? 0.02 : 0.05), P.z);
+      if (!lamp.parent) world.scene.add(lamp, lamp.target);
+      lamp.position.copy(cam.position);
+      lamp.target.position.copy(P);
+      lamp.intensity = 0.6 * clamp(-orbit.el * 1.5, 0, 1);
+      look.set(P.x, P.y + (right ? 0.02 : 0.05) * Math.cos(orbit.el), P.z);
       cam.up.set(0, 1, 0);
       cam.lookAt(look);
-      cam.fov = right ? 40 : small ? 34 : 30;
-      const vis = right ? W - box.width : W,
-        vh = right ? H : small ? H * 0.3 : Math.max(120, box.top);
+      // 機体を映す範囲（一覧の見出しの所）
+      const v = { left: 0, top: 0, width: $('ttl').offsetWidth, height: $('ttl').offsetHeight },
+        vh = Math.max(1, Math.min(v.height, v.width / 0.8));
       cam.aspect = W / H;
-      cam.setViewOffset(W, H, right ? box.width / 2 : 0, right ? 0 : (H - vh) / 2, W, H);
-      if (!right) cam.fov = (2 * Math.atan((Math.tan(20 * D2R) * H) / vh)) / D2R;
-      else if (vis < H * 0.8) cam.fov = (2 * Math.atan((Math.tan(20 * D2R) * H * 0.8) / vis)) / D2R;
+      cam.setViewOffset(W, H, W / 2 - v.left - v.width / 2, H / 2 - v.top - v.height / 2, W, H);
+      cam.fov = (2 * Math.atan((Math.tan(20 * D2R) * H) / vh)) / D2R;
       cam.updateProjectionMatrix();
       return;
     }
     if (cam.view) cam.clearViewOffset();
+    lamp.intensity = 0;
     cam.aspect = W / H;
     cam.up.set(0, 1, 0);
     const k = 1 - Math.exp(-dt * 7);
@@ -883,8 +895,57 @@
     return x;
   };
   let ss = 140;
+  // PC では、スティックのまわりにキーと動きを出す（style.css の .stk と同じ条件）
+  const KEYPAD = matchMedia('(pointer: fine) and (min-width: 721px) and (min-height: 501px)');
+  const CAPS = {
+    l: [
+      ['W', 'KeyW'],
+      ['S', 'KeyS'],
+      ['A', 'KeyA'],
+      ['D', 'KeyD'],
+    ],
+    r: [
+      ['↑', 'ArrowUp'],
+      ['↓', 'ArrowDown'],
+      ['←', 'ArrowLeft'],
+      ['→', 'ArrowRight'],
+    ],
+  };
+  // 押しているキーは白く光らせる
+  function keypad(x, side, fx, fy) {
+    const m = ss / 2,
+      e = 17,
+      at = [
+        [m - 19, e, m + 17, e, WORD[fy][0]],
+        [m - 19, ss - e, m + 17, ss - e, WORD[fy][1]],
+        [e + 5, m - 9, e + 5, m + 14, WORD[fx][0]],
+        [ss - e - 5, m - 9, ss - e - 5, m + 14, WORD[fx][1]],
+      ];
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    CAPS[side].forEach(([t, code], i) => {
+      const [kx, ky, wx, wy, word] = at[i],
+        on = input.keys.has(code);
+      if (input.src !== 'gp') {
+        x.beginPath();
+        x.roundRect(kx - 12, ky - 12, 24, 24, 5);
+        x.fillStyle = on ? '#fff' : 'rgba(255,255,255,.14)';
+        x.fill();
+        x.strokeStyle = '#fff';
+        x.lineWidth = 1.5;
+        x.stroke();
+        x.fillStyle = on ? '#14233f' : '#fff';
+        x.font = '700 15px "BIZ UDPGothic",sans-serif';
+        x.fillText(t, kx, ky + 1);
+      }
+      x.fillStyle = '#fff';
+      x.font = '700 13px "BIZ UDPGothic",sans-serif';
+      x.fillText(word, wx, wy + 1);
+    });
+  }
   function stickSize() {
     ss = $('sl').clientWidth || 140;
+    input.span = KEYPAD.matches ? 0.22 : 0.36;
   }
   const WORD = {
     thr: ['上昇', '下降'],
@@ -892,19 +953,18 @@
     yaw: ['左回転', '右回転'],
     rol: ['左へ', '右へ'],
   };
-  function stick(c, x0, y0, g, fx, fy, ox, oy) {
-    // ox,oy＝触れた所に合わせた真ん中のずれ
+  function stick(c, x0, y0, g, fx, fy) {
     const x = fit(c, ss, ss),
       m = ss / 2,
-      R = ss * 0.36;
+      R = ss * input.span,
+      kb = KEYPAD.matches,
+      dot = kb ? 9 : ss * 0.072;
     x.clearRect(0, 0, ss, ss);
     x.fillStyle = 'rgba(15,27,51,.62)';
     x.beginPath();
-    x.arc(m, m, m - 1, 0, 7);
+    if (kb) x.roundRect(0, 0, ss, ss, 14);
+    else x.arc(m, m, m - 1, 0, 7);
     x.fill();
-    x.save();
-    x.clip();
-    x.translate(ox * ss, oy * ss);
     x.strokeStyle = 'rgba(255,255,255,.32)';
     x.lineWidth = 1;
     x.beginPath();
@@ -919,25 +979,24 @@
     x.beginPath();
     x.arc(m, m, R, 0, 7);
     x.stroke();
-    x.restore();
     x.fillStyle = '#dbe5f6';
     x.font = '700 13px "BIZ UDPGothic",sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     // スマホでは、飛んでいる間は文字を消す（どちらへ倒すかは指示と黄色い輪で分かる）
-    if (!lite.matches || (st === 'fly' && !sim.armed)) {
+    if (kb) keypad(x, c.id[1], fx, fy);
+    else if (!lite.matches || (st === 'fly' && !sim.armed)) {
       x.fillText(WORD[fy][0], m, m - R - ss * 0.068);
       x.fillText(WORD[fx][0] === '左回転' ? '左右 回転' : '左右 移動', m, m + R + ss * 0.068);
     }
-    x.save();
-    x.translate(ox * ss, oy * ss); // 黄色い輪は「ここへ倒す」のお手本。離れているときは白い丸から矢印を引き、重なったら塗る
+    // 黄色い輪は「ここへ倒す」のお手本。離れているときは白い丸から矢印を引き、重なったら塗る
     if (g && Math.hypot(g[0], g[1], x0, y0) > 0.08) {
       const gx = m + g[0] * R,
         gy = m - g[1] * R,
         kx = m + x0 * R,
         ky = m - y0 * R,
         d = Math.hypot(gx - kx, gy - ky),
-        q = ss * 0.1;
+        q = dot * 1.4;
       x.strokeStyle = x.fillStyle = '#ffb800';
       x.lineWidth = 3;
       x.beginPath();
@@ -975,13 +1034,12 @@
     x.stroke();
     x.fillStyle = '#fff';
     x.beginPath();
-    x.arc(m + x0 * R, m - y0 * R, ss * 0.072, 0, 7);
+    x.arc(m + x0 * R, m - y0 * R, dot, 0, 7);
     x.fill();
     x.fillStyle = demo || prog || st === 'replay' ? '#ffb800' : '#e4491f';
     x.beginPath();
-    x.arc(m + x0 * R, m - y0 * R, ss * 0.032, 0, 7);
+    x.arc(m + x0 * R, m - y0 * R, dot * 0.45, 0, 7);
     x.fill();
-    x.restore();
   }
   function att() {
     const c = $('att');
@@ -1203,10 +1261,9 @@
     const mine = st === 'fly' && !demo && !prog,
       r = mine ? input.shown(sticks) : input.raw(sticks),
       h = hint && input.ring(hint),
-      m = DS.STICKS[set.stick],
-      o = mine ? input.org : { lx: 0, ly: 0, rx: 0, ry: 0 };
-    stick($('sl'), r.lx, r.ly, h && [h.lx, h.ly], m.lx, m.ly, o.lx, o.ly);
-    stick($('sr'), r.rx, r.ry, h && [h.rx, h.ry], m.rx, m.ry, o.rx, o.ry);
+      m = DS.STICKS[set.stick];
+    stick($('sl'), r.lx, r.ly, h && [h.lx, h.ly], m.lx, m.ly);
+    stick($('sr'), r.rx, r.ry, h && [h.rx, h.ry], m.rx, m.ry);
     $('go').hidden = !(st === 'fly' && !demo && !prog && !sim.armed && !sim.crashed && !run.over);
     if ((uiT += dt) < 0.08) return;
     whyNot(uiT);
@@ -1652,6 +1709,7 @@
       .join('');
     const m = DS.STICKS[set.stick],
       F = DS.FN;
+    for (const k in m) $('k-' + k).textContent = F.DO[m[k]];
     $('segs').innerHTML =
       seg('stick', 'スティックモード', [
         [1, 'モード1'],
@@ -1659,7 +1717,7 @@
         [3, 'モード3'],
         [4, 'モード4'],
       ]) +
-      `<div id="smode"><div><b>左スティック</b>上下：${F.DO[m.ly]}<br>左右：${F.DO[m.lx]}</div><div><b>右スティック</b>上下：${F.DO[m.ry]}<br>左右：${F.DO[m.rx]}</div></div><p class="note">日本のラジコンはモード1、世界の標準とDJIの初期設定はモード2です。実機で使う方に合わせます。</p>` +
+      `<div id="smode"><div><b>左スティック</b>上下：${F.DO[m.ly]}<br>左右：${F.DO[m.lx]}${KEYPAD.matches ? '<br>キー：W A S D' : ''}</div><div><b>右スティック</b>上下：${F.DO[m.ry]}<br>左右：${F.DO[m.rx]}${KEYPAD.matches ? '<br>キー：矢印' : ''}</div></div><p class="note">日本のラジコンはモード1、世界の標準とDJIの初期設定はモード2です。実機で使う方に合わせます。</p>` +
       seg(
         'craft',
         '機体',
@@ -1759,6 +1817,47 @@
     $('det').scrollTop = 0;
     if (W <= 720) $('menu').scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
+  // 機体の向き：なぞって回す。ボタンでは決まった向きへ
+  {
+    const el = $('ttl');
+    let id = null,
+      x = 0,
+      y = 0;
+    el.addEventListener('pointerdown', (e) => {
+      if (id !== null || e.button || e.target.closest('button')) return;
+      id = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+      el.setPointerCapture(id);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - x,
+        dy = e.clientY - y;
+      if (orbit.auto || orbit.to) {
+        if (Math.hypot(dx, dy) < 4) return; // 触れただけでは動かさない
+        if (orbit.auto && !still) orbit.az += 0.42 * Math.sin(clock * 0.09);
+        orbit.auto = false;
+        orbit.to = null;
+      }
+      x = e.clientX;
+      y = e.clientY;
+      orbit.az += dx * 0.011;
+      orbit.el = clamp(orbit.el + dy * 0.011, -1.5, 1.5);
+    });
+    for (const k of ['pointerup', 'pointercancel'])
+      el.addEventListener(k, (e) => {
+        if (e.pointerId === id) id = null;
+      });
+    el.addEventListener('click', (e) => {
+      const k = e.target.dataset.turn;
+      if (!k) return;
+      if (orbit.auto && !still) orbit.az += 0.42 * Math.sin(clock * 0.09);
+      orbit.auto = false;
+      orbit.to = TURN[k] || [0.5, 0.35];
+    });
+  }
+
   const redraw = () => {
     const sc = $('det').scrollTop;
     detail();

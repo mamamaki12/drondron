@@ -115,7 +115,13 @@ h3 {
   grid-template-columns: minmax(0, 1fr) minmax(0, min(900px, 61vw));
 }
 #ttl {
-  align-self: end;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
   padding: 28px max(28px, env(safe-area-inset-left)) max(28px, env(safe-area-inset-bottom));
   color: #fff;
   text-shadow: 0 1px 14px rgba(10, 24, 50, 0.55);
@@ -1491,6 +1497,43 @@ td {
   .led i,
   #lk-mo i {
     animation: none !important;
+  }
+}
+
+/* PC：まわりにキーを描くので大きくする（main.js の KEYPAD と同じ条件） */
+@media (pointer: fine) and (min-width: 721px) and (min-height: 501px) {
+  .stk {
+    width: 208px;
+    height: 208px;
+  }
+}
+
+/* 機体の向きを替えるボタン */
+.turn {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  display: flex;
+  gap: 4px;
+}
+.turn button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--hud);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#ttl:active {
+  cursor: grabbing;
+}
+@media (max-height: 400px) {
+  #ttl {
+    min-height: min(170px, 55vh);
   }
 }
 
