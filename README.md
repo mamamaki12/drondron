@@ -111,7 +111,7 @@ npm の workspaces を使ったモノレポです。アプリは `apps/` の下�
 | `apps/simulator/public/js/link.js`         | プロポの公表値、配線・設定の正解、バインドと電波切れの動き                                                                                  |
 | `apps/simulator/public/js/linkui.js`       | プロポと受信機を接続する画面                                                                                                                |
 | `apps/simulator/icon/render.html`          | ホーム画面用アイコンの元（開くと3Dで描く。大きさを変えた画像は `public/` に置く。自律飛行のものは、地の色を緑に替えて黄色い枠を足した画像） |
-| `apps/*/public/favicon.svg`                | タブ用アイコンの元。`favicon.png` は、SVG を使えないブラウザ向けの同じ絵                                                                    |
+| `apps/*/public/tab-icon.svg`               | タブ用アイコンの元。`tab-icon.png` は、SVG を使えないブラウザ向けの同じ絵                                                                   |
 | **ドローン自律飛行**                       |                                                                                                                                             |
 | `apps/autonomy/public/js/main.js`          | プログラムの実行、モーターの出力と調整、見つけた物の枠                                                                                      |
 | `apps/autonomy/public/js/flights.js`       | 選べる飛び方                                                                                                                                |
