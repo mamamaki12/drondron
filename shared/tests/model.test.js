@@ -1,4 +1,4 @@
-// 機体の3Dモデルで、線の両端が相手の部品に触れているかを確かめる（途中で途切れた線を出さない）
+// 機体の3Dモデルで、線の両端が相手の部品に触れ、線どうしが重ならないことを確かめる
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -46,8 +46,10 @@ T.BufferGeometry.prototype.applyMatrix4 = function (m) {
   const out = place.call(this, m);
   if (solids && this.index) {
     const s = { p: this.attributes.position.array, ix: this.index.array, ends: null };
-    if (this.type === 'TubeGeometry')
-      s.ends = [0, 1].map((t) => this.parameters.path.getPoint(t).applyMatrix4(m));
+    if (this.type === 'TubeGeometry') {
+      s.mid = this.parameters.path.getSpacedPoints(100).map((p) => p.applyMatrix4(m));
+      s.ends = [s.mid[0], s.mid[100]];
+    }
     s.r = this.parameters?.radius;
     solids.push(s);
   }
@@ -83,6 +85,17 @@ function reach(s, at, limit) {
   return Math.abs(turn) > Math.PI ? 0 : best;
 }
 
+// 線どうしが重なっているところ。束ねて並べる細い線（モーターの3本、電池の充電用）どうしは見ない
+const crossed = (wires) =>
+  wires.flatMap((a, i) =>
+    wires
+      .slice(i + 1)
+      .filter(
+        (b) => a.r + b.r > 1.7 && a.mid.some((p) => b.mid.some((q) => p.distanceTo(q) < a.r + b.r)),
+      )
+      .map((b) => [a.ends[0], b.ends[0]].map((p) => p.toArray().map((v) => +v.toFixed(1)))),
+  );
+
 // 線の端のうち、どの部品にも触れていないもの
 function loose(parts) {
   DS.setBuild(parts);
@@ -97,10 +110,10 @@ function loose(parts) {
     for (const end of w.ends)
       if (!body.some((s) => reach(s, end, w.r + near) <= w.r + near))
         bad.push(end.toArray().map((v) => +v.toFixed(1)));
-  return { wires: wires.length, bad };
+  return { wires: wires.length, bad, cross: crossed(wires) };
 }
 
-test('線の両端が、どの組み合わせでも相手の部品に触れている', () => {
+test('線の両端が相手の部品に触れ、線どうしが重ならない', () => {
   const builds = new Map();
   // 形が同じになる組み合わせは、1回だけ調べる
   const shape = (b) => {
@@ -134,9 +147,10 @@ test('線の両端が、どの組み合わせでも相手の部品に触れて�
   if (process.env.SHOW) console.log(builds.size);
   for (const parts of builds.values()) {
     const key = Object.values(parts).join(' ');
-    const { wires, bad } = loose(parts);
+    const { wires, bad, cross } = loose(parts);
     assert.ok(wires > 5, key);
     assert.deepEqual(bad, [], `宙で終わる線の端（mm）：${key}`);
+    assert.deepEqual(cross, [], `重なっている線の始まり（mm）：${key}`);
   }
 });
 
