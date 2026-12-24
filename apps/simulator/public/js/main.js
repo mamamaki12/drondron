@@ -366,7 +366,7 @@
   // 4つの出力。機体を上から見た並びで出す
   $('mot').innerHTML =
     '<em>モーターの出力 %</em>' +
-    DS.MOTORS.map((m) => `<span><small>${m.name}</small><b></b><i><u></u><s></s></i></span>`).join(
+    DS.MOTORS.map((m) => `<span><small>${m.name}</small><b></b><q></q><i><u></u><s></s></i></span>`).join(
       '',
     );
   const motCells = [...$('mot').querySelectorAll('span')].map((e) => ({
@@ -374,7 +374,7 @@
     n: e.querySelector('b'),
     bar: e.querySelector('u'),
     want: e.querySelector('s'),
-    name: e.querySelector('small'),
+    eff: e.querySelector('q'),
   }));
   function motDraw() {
     if ($('mot').hidden) return;
@@ -384,9 +384,9 @@
         v = Math.round(clamp(o[m.i], 0, 1) * 100),
         e = Math.round(sim.eff[m.i] * 100),
         weak = e < 100,
-        name = m.name + (weak ? (e ? ` ${e}%` : ' 停止') : '');
+        eff = weak ? (e ? `弱${e}%` : '停止') : '';
       if (c.n.textContent !== String(v)) c.n.textContent = v;
-      if (c.name.textContent !== name) c.name.textContent = name;
+      if (c.eff.textContent !== eff) c.eff.textContent = eff;
       c.bar.style.width = v + '%';
       c.want.style.left = clamp(sim.want[m.i], 0, 1) * 100 + '%';
       c.e.classList.toggle('weak', weak);
