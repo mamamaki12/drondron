@@ -201,3 +201,35 @@ test('お手本が、組んだ機体で全教習に合格する', () => {
       check(flyLesson(lesson, 'custom', 1), `${lesson.id} ${frame}`);
   }
 });
+
+test('性能の目安が、シミュレーターで飛ばした結果と合う', () => {
+  for (const id of ['mini', 'race', 'hover']) {
+    const r = DS.assemble(DS.BUILDS.find((b) => b.id === id).parts);
+    const { tilt, top } = DS.feel(r);
+    DS.CRAFTS.custom = r.craft;
+    const sim = new DS.Sim('custom', { wind: 0, gust: 0, seed: 1, h: () => -1e6 });
+    // 最高速度：つり合う傾きのまま、全開で飛ばし続ける
+    const angle = Math.atan(((r.craft.dl + r.craft.dq * top) * top) / (r.craft.mass * 9.81));
+    const speed = (v) => {
+      sim.arm();
+      sim.landed = false;
+      sim.p = [0, 5000, 0];
+      sim.v = [0, 0, -v];
+      for (let i = 0; i < 20 / dt; i++) {
+        sim.q = [-Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+        sim.w = [0, 0, 0];
+        sim.soc = 1;
+        sim.mode = 'ACRO';
+        sim.step(dt, { thr: 1, yaw: 0, pit: 0, rol: 0 });
+      }
+      return Math.hypot(sim.v[0], sim.v[2]);
+    };
+    near(speed(top * 0.8), top, 0.08, `${id} の最高速度`);
+    assert.ok(tilt > 0.05 && tilt < 0.2, `${id} の傾く時間：${tilt}`);
+  }
+  // 空気抵抗が大きいと最高速度が落ち、傾きにくい（慣性が大きい）と反応が遅れる
+  const { craft } = DS.assemble(DS.startSet('x500'));
+  const base = DS.feel({ craft });
+  assert.ok(DS.feel({ craft: { ...craft, dq: craft.dq * 1.3 } }).top < base.top);
+  assert.ok(DS.feel({ craft: { ...craft, I: craft.I.map((v) => v * 1.3) } }).tilt > base.tilt);
+});
