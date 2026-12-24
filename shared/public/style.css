@@ -131,7 +131,48 @@ h3 {
   background: var(--paper);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
+}
+/* もう一方のアプリを開くボタン。色は、行き先のアイコンに合わせて app.css で決める */
+.to {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 12px 20px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--to);
+  line-height: 1.35;
+  text-decoration: none;
+}
+.to:hover {
+  filter: brightness(0.88);
+}
+.to img {
+  flex: none;
+}
+.to span {
+  flex: 1;
+}
+.to b,
+.to small {
+  display: block;
+}
+.to small {
+  font-size: 13px;
+}
+.to::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid #fff;
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
 }
 #list {
   overflow: auto;

@@ -4,11 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { page, publicOf, shared } = require('../../tools/site.js');
+const { APPS, page, publicOf, shared } = require('../../tools/site.js');
 
 // foreign は、このアプリで見えてはいけない言葉
 module.exports = (name, foreign) => {
-  const html = page(name);
+  const all = page(name);
+  // もう一方のアプリを開くボタンだけは、相手の名前や中身を書いてよい
+  const LINK = /<a class="to"[\s\S]*?<\/a\s*>/g;
+  const html = all.replace(LINK, '');
   const find = (file) =>
     [publicOf(name), shared].map((dir) => join(dir, file)).find((path) => existsSync(path));
   const files = [...html.matchAll(/(?:src|href)="(?!https?:|#)([^"]+)"/g)].map((m) => m[1]);
@@ -39,10 +42,23 @@ module.exports = (name, foreign) => {
   });
 
   test('スクリプトが使う id が、画面か、スクリプトの作る所にある', () => {
-    const all = html + code.map(([, text]) => text).join('\n');
+    const made = html + code.map(([, text]) => text).join('\n');
     for (const [file, text] of code)
       for (const [, id] of text.matchAll(/\$\('([\w-]+)'\)/g))
-        assert.ok(all.includes(`id="${id}"`), `${file} の ${id} がない`);
+        assert.ok(made.includes(`id="${id}"`), `${file} の ${id} がない`);
+  });
+
+  test('もう一方のアプリを開くボタンが1つあり、公開先の住所に合っている', () => {
+    const links = all.match(LINK) || [];
+    assert.equal(links.length, 1);
+    const base = 'https://example.com/drondron/';
+    const here = APPS.find((app) => app.name === name);
+    const other = APPS.find((app) => app.name !== name);
+    const [, href] = links[0].match(/href="([^"]+)"/);
+    assert.equal(new URL(href, base + here.at).href, base + other.at);
+    const [, icon] = links[0].match(/src="([^"]+)"/);
+    assert.equal(new URL(icon, base + here.at).href, `${base}${other.at}tab-icon.svg`);
+    assert.ok(existsSync(join(publicOf(other.name), 'tab-icon.svg')));
   });
 
   test('もう一方のアプリの言葉が、画面にもスクリプトにも出てこない', () => {
