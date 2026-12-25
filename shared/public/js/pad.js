@@ -240,8 +240,9 @@
     tickAt = now;
     turn.tick(dt, (held['t-r'] !== null) - (held['t-l'] !== null));
     if (!line) return;
-    // 操縦中は1秒に60回、ほかは20回。指を動かした時は、待たずに送る
-    if (pc.at === 'fly' || ++skip % 3 === 0) send();
+    // 操縦中は1秒に約120回、ほかは約20回。指を動かした時は、待たずに送る。
+    // 間を詰めて送り続けるのは、Wi-Fi の省電力で次の1通が待たされにくくするため
+    if (pc.at === 'fly' || ++skip % 6 === 0) send();
     if (document.hidden) return;
     const quiet = now - heard;
     if (quiet > 4000) return link();
@@ -249,7 +250,7 @@
       quiet > 1000 ? 'つながりが弱くなっています' : `接続中　${Math.max(1, Math.round(rtt / 2))}ms`,
       quiet <= 1000,
     );
-  }, 16);
+  }, 8);
   function status(t, ok) {
     if ($('st').textContent !== t) $('st').textContent = t;
     $('st').className = ok ? 'ok' : '';
