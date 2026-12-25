@@ -84,7 +84,7 @@ DS.phonePad = function (F, app = {}) {
 
   const live = () => host && ['ok', 'weak'].includes(host.state);
   const NOTE = {
-    wait: 'スマホのカメラでQRコードを読み、出てきたリンクを開きます。',
+    wait: 'スマホのカメラでQRコードを読み、出てきたリンクを開きます。スマホでこのサイトを開き、「このスマホをコントローラーにする」から読むこともできます。',
     try: 'スマホとつないでいます…',
     relay: 'つなぐための中継に届きません。パソコンのインターネット接続を確かめてください。',
     blocked:
@@ -166,7 +166,11 @@ DS.phonePad = function (F, app = {}) {
 
   function qr() {
     const q = qrcode(0, 'M'),
-      url = new URL('phone.html', location.href);
+      // デスクトップアプリ（app://）の住所はスマホから開けないので、公開サイトの画面を使う
+      url = new URL(
+        'phone.html',
+        location.protocol === 'app:' ? 'https://mamamaki12.github.io/drondron/' : location.href,
+      );
     url.hash = key;
     url.search = '';
     q.addData(url.href);

@@ -14,6 +14,8 @@
     "dev": "node tools/site.js dev",
     "start": "node tools/site.js start",
     "build": "node tools/site.js build",
+    "desktop": "npm start -w @drondron/desktop",
+    "desktop:dist": "npm run dist -w @drondron/desktop --",
     "test": "npm run test --workspaces --if-present",
     "lint": "prettier --check .",
     "format": "prettier --write ."
