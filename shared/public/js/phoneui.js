@@ -84,7 +84,7 @@ DS.phonePad = function (F, app = {}) {
 
   const live = () => host && ['ok', 'weak'].includes(host.state);
   const NOTE = {
-    wait: 'スマホのカメラでQRコードを読み、出てきたリンクを開きます。',
+    wait: 'スマホのカメラでQRコードを読み、出てきたリンクを開きます。スマホでこのサイトを開き、「このスマホをコントローラーにする」から読むこともできます。',
     try: 'スマホとつないでいます…',
     relay: 'つなぐための中継に届きません。パソコンのインターネット接続を確かめてください。',
     blocked:
