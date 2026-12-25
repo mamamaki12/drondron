@@ -30,6 +30,7 @@
     pc = { at: 'menu', axes: { lx: 'yaw', ly: 'thr', rx: 'rol', ry: 'pit' } }, // PC の状態
     line = null,
     rtt = 0,
+    recent = [], // この10秒の、返事の往復の時間 [受け取った時刻, ms]
     heard = 0,
     seq = 0;
 
@@ -246,8 +247,11 @@
     if (document.hidden) return;
     const quiet = now - heard;
     if (quiet > 4000) return link();
+    while (recent.length && now - recent[0][0] > 10000) recent.shift();
+    const ms = (v) => Math.max(1, Math.round(v / 2)), // 片道は往復の半分とみなす
+      most = ms(Math.max(rtt, ...recent.map((r) => r[1])));
     status(
-      quiet > 1000 ? 'つながりが弱くなっています' : `接続中　${Math.max(1, Math.round(rtt / 2))}ms`,
+      quiet > 1000 ? 'つながりが弱くなっています' : `接続中　${ms(rtt)}ms（最大${most}ms）`,
       quiet <= 1000,
     );
   }, 8);
@@ -327,6 +331,7 @@
       }
       if (no !== turnNo) return got.close();
       line = got;
+      recent = [];
       heard = clock();
       line.onfail = () => link();
       line.onsay = (m) => {
@@ -347,7 +352,9 @@
         if (!(d instanceof ArrayBuffer) || d.byteLength !== 5) return;
         heard = clock();
         const one = Math.round(heard * 10) - new DataView(d).getUint32(1);
-        if (one >= 0 && one < 50000) rtt += (one / 10 - rtt) * (rtt ? 0.2 : 1);
+        if (one < 0 || one >= 50000) return;
+        rtt += (one / 10 - rtt) * (rtt ? 0.2 : 1);
+        recent.push([heard, one / 10]);
       };
       line.say({ turn: turning ? 'button' : 'stick' });
       card();
