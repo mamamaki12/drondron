@@ -74,3 +74,12 @@ for (const lesson of DS.LESSONS.filter((l) => !l.free))
       assert.ok(r.pass, `風${seed}：${r.why || r.pts + '点'}`);
     }
   });
+
+test('読んだQRコードがコントローラーの画面のときだけ、鍵を取り出す', () => {
+  const key = '0123456789abcdef'.repeat(2);
+  assert.equal(P.keyFrom(`https://mamamaki12.github.io/drondron/phone.html#${key}`), key);
+  assert.equal(P.keyFrom(`http://192.168.0.2:3000/auto/phone.html#${key}`), key);
+  assert.equal(P.keyFrom(`https://example.com/#${key}`), null);
+  assert.equal(P.keyFrom(`javascript:alert(1)//phone.html#${key}`), null);
+  assert.equal(P.keyFrom(`https://example.com/phone.html#${key}0`), null);
+});

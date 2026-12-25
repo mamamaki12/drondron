@@ -1,0 +1,29 @@
+name: デスクトップアプリ（Windows）を作る
+
+# 作るだけで、公開はしない。できた物は、実行結果のページの Artifacts からダウンロードする
+on:
+  push:
+    paths:
+      - apps/desktop/**
+      - .github/workflows/desktop.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drondron-windows
+          path: release/win-unpacked

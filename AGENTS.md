@@ -26,6 +26,7 @@
 - 起動：`npm run dev`（http://localhost:3000/ と http://localhost:3000/auto/ ）
 - 確認：`npm test`・`npm run lint`・`npm run build`
 - 整形：`npm run format`
+- デスクトップアプリ（`apps/desktop`、Electron。`dist/` をそのまま開くので、画面の機能はここに書かない）：`npm run desktop`・`npm run desktop:dist`
 
 ## ブランチ・コミット・PR
 

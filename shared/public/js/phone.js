@@ -412,7 +412,11 @@
     }
   }
 
+  // 読んだQRコードがコントローラーの画面の住所なら、鍵を返す。ほかの住所は null
+  const keyFrom = (text) =>
+    /^https?:\/\/[^\s#]+\/phone\.html#([0-9a-f]{32})$/.exec(text)?.[1] ?? null;
   DS.phone = {
+    keyFrom,
     ZERO,
     WEAK,
     LOST,

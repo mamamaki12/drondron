@@ -1488,9 +1488,41 @@ td {
     justify-self: center;
   }
 }
-/* スマホで開いているときは、自分がコントローラーになる必要がない */
+#ph-scan {
+  display: none;
+}
+#sc-v {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  margin: 10px 0;
+  border-radius: 8px;
+  background: #000;
+}
+#scan > div {
+  width: min(460px, 100%);
+  text-align: center;
+}
+/* 低い画面（アプリ内の横向き）でも、閉じるボタンまで見えるようにする */
+@media (max-height: 320px) {
+  #scan > div {
+    padding-block: 8px;
+  }
+  #scan .note {
+    display: none;
+  }
+  #sc-v {
+    max-height: 40vh;
+    margin: 4px 0;
+  }
+}
+/* スマホで開いているときは、QRコードを出す側ではなく、読んで自分がコントローラーになる側 */
 @media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
   #ph-go {
     display: none;
+  }
+  #cta #ph-scan {
+    display: block;
+    flex-basis: 100%;
   }
 }
