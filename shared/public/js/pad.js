@@ -41,6 +41,7 @@
     const box = $(s).querySelector('.stick'),
       knob = box.querySelector('.base i');
     let id = null,
+      finger = false,
       x0 = 0,
       y0 = 0,
       R = 0;
@@ -81,6 +82,7 @@
       if (id !== null) return;
       e.preventDefault();
       id = e.pointerId;
+      finger = e.pointerType === 'touch';
       grab(box, id);
       box.classList.add('on');
       // どこに触れても、そこからの動きで倒す。枠は動かさず、触れただけでは機体も動かない
@@ -95,12 +97,18 @@
         off();
         send();
       });
+    DS.letGo(box, () => {
+      if (id === null || !finger) return;
+      off();
+      send();
+    });
   }
 
   // ---- 回転のボタン ----
   const turn = new P.Turn(),
     held = { 't-l': null, 't-r': null };
   for (const k in held) {
+    let finger = false;
     const b = $(k),
       set = (v) => {
         held[k] = v;
@@ -108,12 +116,14 @@
       };
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      finger = e.pointerType === 'touch';
       grab(b, e.pointerId);
       set(e.pointerId);
     });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
       b.addEventListener(n, (e) => e.pointerId === held[k] && set(null));
     b.off = () => set(null);
+    DS.letGo(b, () => finger && held[k] !== null && set(null));
   }
   const yawAxis = () => Object.keys(pc.axes).find((k) => pc.axes[k] === 'yaw');
   function release() {

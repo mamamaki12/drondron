@@ -100,9 +100,16 @@
         this.touch[s + 'y'] = clamp(y, -1, 1);
         this.src = 'touch';
       };
+      let finger = false; // 指で触れている（マウスは、触れている指の一覧に出ない）
+      const rest = () => {
+        this.down[s] = null;
+        this.touch[s + 'x'] = this.touch[s + 'y'] = 0;
+      };
+      DS.letGo(el, () => finger && this.down[s] !== null && rest());
       el.addEventListener('pointerdown', (e) => {
         if (!this.active) return;
         e.preventDefault();
+        finger = e.pointerType === 'touch';
         this.down[s] = e.pointerId;
         try {
           el.setPointerCapture(e.pointerId);
@@ -112,14 +119,9 @@
       el.addEventListener('pointermove', (e) => {
         if (this.down[s] === e.pointerId) mv(e);
       });
-      const up = (e) => {
-        if (this.down[s] === e.pointerId) {
-          this.down[s] = null;
-          this.touch[s + 'x'] = this.touch[s + 'y'] = 0;
-        }
-      };
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      const up = (e) => this.down[s] === e.pointerId && rest();
+      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
+        el.addEventListener(k, up);
       el.addEventListener('contextmenu', (e) => e.preventDefault());
       // これがないと、スティックを離した直後にボタンを押しても、1回目が効かないことがある
       el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
