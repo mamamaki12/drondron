@@ -1,5 +1,6 @@
-// プログラム飛行。Python の一部を読んで1行ずつ動かし、命令を自動操縦（DS.coach）の目標に変える。
-// 機体の位置は直接動かさない。目標 → スティック → モーター → 物理演算の順に伝わるので、風や慣性の影響を受ける。
+// プログラム飛行。Python の一部を読んで1行ずつ動かし、命令を目標（場所と向き）に変える。
+// 機体の位置は直接動かさない。目標 → 欲しい速さ → 機体の制御 → 4つのモーター → 物理演算の順に伝わるので、
+// 風や慣性の影響を受ける。スティックは通さない。
 (function (g) {
   const DS = (g.DS = g.DS || {}),
     { clamp, wrap, D2R } = DS,
@@ -818,7 +819,6 @@
       this.tg = null;
       this.vel = null;
       this.waiting = null;
-      this.mem = {};
       this.depth = 0;
       this.home = sim.p[1] - sim.c.foot[1];
       this.gl = new Map();
@@ -870,37 +870,26 @@
         this.stop(e);
       }
     }
-    // 物理の1コマごとに呼ぶ。今の目標に向かうスティックの位置を返す
-    sticks(dt) {
+    // 物理の1コマごとに呼び、機体の制御に直接渡す。go は欲しい速さと回る速さ。
+    // スティックは使わないので、いつも真ん中のまま（画面の表示もそのため動かない）
+    command() {
       const s = this.s,
-        v = this.vel;
-      if (!s.armed || !this.tg) return { thr: 0, yaw: 0, pit: 0, rol: 0 };
+        v = this.vel,
+        out = { thr: 0, yaw: 0, pit: 0, rol: 0 };
+      if (this.over || !s.armed || !this.tg) return out;
       if (s.direct) {
         this.tg = this.here();
-        return { thr: 0, yaw: 0, pit: 0, rol: 0 };
+        return out;
       }
-      if (!v) return DS.coach(s, this.tg, this.mem, dt);
+      if (!v) return { ...out, go: DS.guide(s, this.tg) };
       const t = this.tg,
         [fx, fz] = this.dir(v.f, v.r, s.yaw);
       t.x = s.p[0];
       t.z = s.p[2];
       t.yaw = s.yaw;
       if (v.u) t.y = this.alt + this.home;
-      return DS.coach(
-        s,
-        {
-          ...t,
-          y: t.y + v.u / 1.3,
-          vu: 2,
-          vd: 2,
-          v: VMAX,
-          vx: fx,
-          vz: fz,
-          yf: v.w,
-        },
-        this.mem,
-        dt,
-      );
+      const to = { ...t, y: t.y + v.u / 1.3, vu: 2, vd: 2, v: VMAX, vx: fx, vz: fz, yf: v.w };
+      return { ...out, go: DS.guide(s, to) };
     }
 
     // -- 命令の中身。待つものは、終わったら true を返す関数を waiting に入れる --
@@ -946,7 +935,6 @@
       if (!s.armed) s.arm();
       if (!s.armed) fail('モーターを始動できません', line);
       this.vel = null;
-      this.mem = {};
       s.direct = [0, 0, 0, 0];
       DS.MOTORS.forEach((m, k) => (s.direct[m.i] = v[k]));
       this.tg = this.here();
@@ -983,7 +971,6 @@
       if (s.armed && !s.landed) fail('もう飛んでいます。高さを変えるのは up と down です', line);
       if (h < 0.5 || h > HIGH) fail(`離陸の高さは、0.5〜${HIGH}m の間にします`, line);
       this.vel = null;
-      this.mem = {};
       s.release();
       s.arm();
       if (!s.armed) fail('モーターを始動できません', line);
@@ -1479,19 +1466,19 @@ for i in range(100):
         part('hold', 'velocity や motors で飛んでいたら、止まる目標に切りかえます。', P.hold),
         part('here', '今の速さから、止まれる場所を目標にします。', P.here),
       ],
-      sticks = () =>
-        part('sticks', '1秒に500回、今の目標に向かうスティックの位置を求めます。', P.sticks),
-      coach = () =>
+      command = () =>
         part(
-          'coach',
-          '自動操縦。目標と今の位置の差から、スティックの倒し方を計算します。',
-          DS.coach,
+          'command',
+          '1秒に500回、機体の制御に渡す指示を作ります。スティックは使いません。',
+          P.command,
         ),
+      guide = () =>
+        part('guide', '目標と今の位置の差から、欲しい速さと回る速さを計算します。', DS.guide),
       control = () =>
-        part('control', '機体の制御。スティックから、必要な推力と回り方を計算します。', S.control),
+        part('control', '機体の制御。欲しい速さから、必要な推力と回り方を計算します。', S.control),
       step = () =>
         part('step', '物理演算。4つのモーターの出力から、機体の動きを計算します。', S.step),
-      fly = () => [sticks(), coach(), control(), step()];
+      fly = () => [command(), guide(), control(), step()];
     if (has(SENSOR, name))
       return [
         ...names.map((n) => part(`drone.${n}`, '読んだときに、この式で計算します。', SENSOR[n])),

@@ -18,7 +18,7 @@ function fly(src, { craft = 'cam', wind = 0, seed = 1, limit = 300, env = {} } =
   let sub = 0;
   while (!program.over && sim.t < limit) {
     if (sub++ % 10 === 0) program.tick(0.02);
-    sim.step(dt, program.sticks(dt));
+    sim.step(dt, program.command());
     if (sub % 50 === 0) path.push([sim.p[0], -sim.p[2], program.alt, sim.yaw]);
   }
   return { sim, program, path, over: program.over, out: program.out.map((o) => o.t) };
@@ -162,7 +162,7 @@ test('物理演算で動く：機体は傾いて加速し、瞬間移動しな�
   for (let i = 0; !program.over && i < 60 * 500; i++) {
     if (i % 10 === 0) program.tick(0.02);
     const before = [...sim.p];
-    sim.step(dt, program.sticks(dt));
+    sim.step(dt, program.command());
     jump = Math.max(jump, Math.hypot(...sim.p.map((v, k) => v - before[k])));
     tilt = Math.max(tilt, sim.tilt);
     speed = Math.max(speed, sim.hspeed);

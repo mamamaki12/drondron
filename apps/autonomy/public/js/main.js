@@ -69,7 +69,7 @@
         },
         sticks(dt) {
           F.run.p.aim = prog.vel || F.sim.direct || !prog.tg ? null : prog.tg;
-          return prog.sticks(dt);
+          return prog.command();
         },
       };
       function progStart() {

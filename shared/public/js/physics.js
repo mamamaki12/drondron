@@ -317,6 +317,7 @@
     }
 
     // 制御：スティック → 欲しい推力と機体の回転加速度
+    // st.go があれば（プログラム飛行）、スティックの代わりに、欲しい速さと回る速さを直接受け取る（GPS / ATTI のときだけ）
     control(st, dt) {
       const c = this.c,
         sp = DS.SPEEDS[this.speed],
@@ -326,14 +327,15 @@
         fz = -Math.cos(yaw),
         rx = Math.cos(yaw),
         rz = Math.sin(yaw);
-      const auto = m === 'GPS' || m === 'ATTI';
+      const auto = m === 'GPS' || m === 'ATTI',
+        go = auto && st.go;
       let T,
         wdes,
         up = null;
       if (auto) {
         // 着地の判定と、離陸・モーター停止
         if (this.landed) {
-          if (st.thr > 0.2) {
+          if (go ? go.vy > 0.2 : st.thr > 0.2) {
             this.landed = false;
             this.altSp = null;
             this.iz = 0;
@@ -356,7 +358,10 @@
         }
         const thr = Math.abs(st.thr) < 0.04 ? 0 : st.thr;
         let vz;
-        if (thr) {
+        if (go) {
+          vz = clamp(go.vy, -sp.dn, sp.up);
+          this.altSp = null;
+        } else if (thr) {
           vz = expo(thr, 0.3) * (thr > 0 ? sp.up : sp.dn);
           this.altSp = null;
         } else {
@@ -365,7 +370,8 @@
           }
           vz = clamp(1.5 * (this.altSp - this.p[1] - this.drift[1]), -sp.dn, sp.up);
         }
-        if (thr < 0 && this.agl < 1.2) vz = Math.max(vz, -0.35 - 0.75 * Math.max(0, this.agl)); // 地面が近いと自動で減速
+        if ((go ? vz : thr) < 0 && this.agl < 1.2)
+          vz = Math.max(vz, -0.35 - 0.75 * Math.max(0, this.agl)); // 地面が近いと自動で減速
         const ez = vz - this.v[1];
         this.iz = clamp(this.iz + ez * 2.2 * dt, -3, 5);
         const az = clamp(4.5 * ez + this.iz, -5, 7);
@@ -385,9 +391,14 @@
         if (m === 'GPS') {
           const cf = expo(st.pit, 0.3) * sp.v,
             cr = expo(st.rol, 0.3) * sp.v,
-            act = hyp(st.pit, st.rol) > 0.02;
-          const tx = act ? fx * cf + rx * cr : 0,
+            act = !!go || hyp(st.pit, st.rol) > 0.02;
+          let tx = act ? fx * cf + rx * cr : 0,
             tz = act ? fz * cf + rz * cr : 0;
+          if (go) {
+            const k = Math.min(1, sp.v / (hyp(go.vx, go.vz) || 1));
+            tx = go.vx * k;
+            tz = go.vz * k;
+          }
           const dx = tx - this.vsp[0],
             dz = tz - this.vsp[1],
             d = hyp(dx, dz),
@@ -424,7 +435,10 @@
           az2 *= lim / am;
         }
         up = [ax, G, az2];
-        this.yawSp = wrap(this.yawSp + expo(st.yaw, 0.35) * sp.yaw * D2R * dt);
+        const turn = go
+          ? clamp(go.yr, -sp.yaw * D2R, sp.yaw * D2R)
+          : expo(st.yaw, 0.35) * sp.yaw * D2R;
+        this.yawSp = wrap(this.yawSp + turn * dt);
       } else {
         const u = thrCurve(clamp(st.thr, -1, 1), this.hov, this.hoverCenter);
         T = 4 * c.Tmax * Math.max(0.012, u * u);
@@ -836,8 +850,35 @@
   }
   DS.Sim = Sim;
 
-  // お手本の操縦：目標の位置・向きに向かうスティック操作を計算する。
+  // 目標の位置・向きに向かうための、欲しい速さ（東 vx・南 vz・上 vy、m/秒）と回る速さ（yr、ラジアン/秒）。
   // tg = {x,y,z,yaw, v:速さの上限, vx,vz:目標の動く速度(任意)}
+  DS.guide = function (s, tg) {
+    let ex = tg.x - s.p[0],
+      ez = tg.z - s.p[2];
+    const ey = tg.y - (s.p[1] - s.c.foot[1]),
+      vl = tg.v || 1.2;
+    let kp = tg.kp || (s.mode === 'GPS' ? 1.0 : 0.9),
+      vx = kp * ex,
+      vz = kp * ez;
+    const n = hyp(vx, vz);
+    if (n > vl) {
+      vx *= vl / n;
+      vz *= vl / n;
+    }
+    vx += tg.vx || 0;
+    vz += tg.vz || 0;
+    const yl = (tg.yr || 45) * D2R;
+    return {
+      vx,
+      vz,
+      vy: tg.land
+        ? -clamp(0.22 + 0.4 * s.agl, 0.2, 0.9)
+        : clamp(1.3 * ey, -(tg.vd || 0.8), tg.vu || 1),
+      yr: clamp(1.8 * wrap(tg.yaw - s.yaw), -yl, yl) + (tg.yf || 0),
+    };
+  };
+
+  // お手本の操縦：DS.guide の速さになるような、スティックの位置を計算する
   DS.coach = function (s, tg, mem, dt) {
     const sp = DS.SPEEDS[s.speed],
       c = s.c,
@@ -848,29 +889,9 @@
       rx = Math.cos(yaw),
       rz = Math.sin(yaw);
     const out = { thr: 0, yaw: 0, pit: 0, rol: 0 };
-    let ex = tg.x - s.p[0],
-      ez = tg.z - s.p[2];
     const ey = tg.y - (s.p[1] - c.foot[1]),
-      vl = tg.v || 1.2,
-      d = hyp(ex, ez);
-    let kp = tg.kp || (m === 'GPS' ? 1.0 : 0.9),
-      vx = kp * ex,
-      vz = kp * ez;
-    const n = hyp(vx, vz);
-    if (n > vl) {
-      vx *= vl / n;
-      vz *= vl / n;
-    }
-    vx += tg.vx || 0;
-    vz += tg.vz || 0;
-    const ye = wrap(tg.yaw - yaw),
-      yl = (tg.yr || 45) * D2R;
-    let yr = clamp(1.8 * ye, -yl, yl) + (tg.yf || 0);
-    const man = m === 'ANGLE' || m === 'ACRO',
-      vy =
-        tg.land && man
-          ? -clamp(0.22 + 0.4 * s.agl, 0.2, 0.9)
-          : clamp(1.3 * ey, -(tg.vd || 0.8), tg.vu || 1);
+      d = hyp(tg.x - s.p[0], tg.z - s.p[2]);
+    let { vx, vz, vy, yr } = DS.guide(s, tg);
     if (m === 'GPS' || m === 'ATTI') {
       out.yaw = invExpo(yr / (sp.yaw * D2R), 0.35);
       out.thr =
