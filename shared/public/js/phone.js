@@ -98,6 +98,16 @@
     }
   }
 
+  // スマホでは、指を離しても pointerup が届かないことがある。
+  // 画面に触れている指の一覧に、el に置いた指が無ければ off() を呼んで離したことにする
+  DS.letGo = (el, off) => {
+    const check = (e) => {
+      if (![...e.touches].some((t) => el.contains(t.target))) off();
+    };
+    for (const k of ['touchstart', 'touchmove', 'touchend', 'touchcancel'])
+      document.addEventListener(k, check, { capture: true, passive: true });
+  };
+
   // ---- 中継 ----
   // PeerJS のサーバーと同じ形の伝言で、相手を見つけるための情報（SDP）だけを渡す
   class Relay {
