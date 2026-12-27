@@ -134,6 +134,7 @@
       this.gustU = { value: new T.Vector2(0.3, 0) };
       this.boxes = [];
       this.cyls = [];
+      this.bars = [];
       this.cones = new T.Group();
       this.scene.add(this.cones);
       this.lights();
@@ -1108,59 +1109,11 @@
       }
       // 火の見やぐら
       const t = DS.TOWER,
-        L = 1.35,
-        U = 0.7,
         TH = 10;
-      const leg = (sx, sz, y) => [
-        t.x + sx * (L + ((U - L) * y) / TH),
-        y,
-        t.z + sz * (L + ((U - L) * y) / TH),
-      ];
-      for (const [a, b] of [
-        [1, 1],
-        [1, -1],
-        [-1, 1],
-        [-1, -1],
-      ])
-        this.rod(red, leg(a, b, 0), leg(a, b, TH), 0.055);
-      const cs = [
-        [1, 1],
-        [1, -1],
-        [-1, -1],
-        [-1, 1],
-      ];
-      for (let k = 0; k < 6; k++) {
-        const y0 = (k * TH) / 6,
-          y1 = ((k + 1) * TH) / 6;
-        for (let i = 0; i < 4; i++) {
-          const p = cs[i],
-            q = cs[(i + 1) % 4];
-          this.rod(red, leg(...p, y1), leg(...q, y1), 0.028, 6);
-          this.rod(red, leg(...p, y0), leg(...q, y1), 0.016, 5);
-          this.rod(red, leg(...q, y0), leg(...p, y1), 0.016, 5);
-        }
-      }
-      this.box(red, t.x, TH, t.z, 2.3, 0.1, 2.3, 0, '火の見やぐら', false);
-      for (const y of [0.5, 1])
-        for (let i = 0; i < 4; i++) {
-          const p = cs[i],
-            q = cs[(i + 1) % 4];
-          this.rod(
-            red,
-            [t.x + p[0] * 1.1, TH + y, t.z + p[1] * 1.1],
-            [t.x + q[0] * 1.1, TH + y, t.z + q[1] * 1.1],
-            0.022,
-            6,
-          );
-        }
-      for (const p of cs)
-        this.rod(
-          red,
-          [t.x + p[0] * 1.1, TH, t.z + p[1] * 1.1],
-          [t.x + p[0] * 1.05, TH + 2.1, t.z + p[1] * 1.05],
-          0.035,
-          6,
-        );
+      this.bars = DS.towerBars();
+      for (const { a, b, r, seg, m } of this.bars)
+        if (seg) this.rod(m === 'steel' ? steel : red, a, b, r, seg);
+      this.box(red, t.x, TH, t.z, 2.3, 0.1, 2.3, 0, '火の見やぐら');
       const roof = new T.Mesh(
         new T.ConeGeometry(2, 1.05, 4),
         std('#5c3a30', 0.6, { metalness: 0.25 }),
@@ -1175,19 +1128,13 @@
       );
       bell.position.set(t.x, TH + 1.55, t.z);
       S.add(bell);
-      for (let y = 0.4; y < TH; y += 0.4)
-        this.rod(
-          steel,
-          [t.x - 0.2, y, t.z + 1.3 - 0.062 * y],
-          [t.x + 0.2, y, t.z + 1.3 - 0.062 * y],
-          0.012,
-          5,
-        );
-      this.cyls.push(
-        { x: t.x, z: t.z, r: 1.5, y0: 0, y1: 5, name: '火の見やぐら' },
-        { x: t.x, z: t.z, r: 1.15, y0: 5, y1: 9.8, name: '火の見やぐら' },
-        { x: t.x, z: t.z, r: 1.6, y0: 9.8, y1: 13, name: '火の見やぐら' },
-      );
+      // 屋根の円すいは、段にした箱で当たりを取る
+      for (const [y, w] of [
+        [2.25, 2.3],
+        [2.6, 1.4],
+        [2.95, 0.5],
+      ])
+        this.boxes.push(DS.box(t.x, TH + y, t.z, w, 0.35, w, 0, '火の見やぐら'));
       // 建物とコンテナ
       const wall = canvas(256, 256, (x, w) => {
           x.fillStyle = '#dfe1dd';

@@ -178,7 +178,7 @@
       this.c = DS.CRAFTS[craft];
       this.craft = craft;
       this.env = Object.assign(
-        { wind: 0, windDir: 0, gust: 0.25, boxes: [], cyls: [], top: null, water: null },
+        { wind: 0, windDir: 0, gust: 0.25, boxes: [], cyls: [], bars: [], top: null, water: null },
         env,
       );
       this.rand = rng((env && env.seed) || 7);
@@ -821,6 +821,25 @@
           dz = p[2] - y.z,
           d = hyp(dx, dz);
         if (d < y.r + r) test(dx / (d || 1), 0, dz / (d || 1), y.r + r - d, y);
+      }
+      // 鉄骨などの棒：線分との距離で見るので、棒と棒の間は通れる
+      for (const s of this.env.bars) {
+        const { a, b } = s,
+          m = r + s.r;
+        if (
+          [0, 1, 2].some((i) => p[i] < Math.min(a[i], b[i]) - m || p[i] > Math.max(a[i], b[i]) + m)
+        )
+          continue;
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          k = clamp(
+            ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] + (p[2] - a[2]) * u[2]) /
+              (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]),
+            0,
+            1,
+          ),
+          e = [0, 1, 2].map((i) => p[i] - a[i] - u[i] * k),
+          d = hyp(...e);
+        if (d < m) test(e[0] / (d || 1), e[1] / (d || 1), e[2] / (d || 1), m - d, s);
       }
       if (!n) return;
       const vn = this.v[0] * n[0] + this.v[1] * n[1] + this.v[2] * n[2];

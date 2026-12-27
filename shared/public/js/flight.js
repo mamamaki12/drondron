@@ -149,6 +149,7 @@ DS.flight = function (cfg, hooks) {
       seed,
       boxes: app.boxes ? app.boxes(l, world.boxes) : world.boxes,
       cyls: world.cyls,
+      bars: world.bars,
       h: DS.terrain.h,
       water: DS.terrain.water,
     });
